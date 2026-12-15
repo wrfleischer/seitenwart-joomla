@@ -2,9 +2,9 @@
 
 Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten wie Claude steuern lässt.
 
-Version 1.1.0 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
+Version 1.1.1 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 
-> **Stand:** Lokal auf Joomla 6.2.2 getestet, noch nicht im Dauerbetrieb auf echten Seiten. Das automatische *Erstellen* von Akeeba-Backups ist noch ungetestet (siehe „Hinweise und Grenzen“). Bitte zuerst auf einer Testseite ausprobieren. Rückmeldungen sind sehr willkommen.
+> **Stand:** Auf einer ersten echten Testseite (Joomla 6.2.2, PHP 8.5, MySQL 8.4) laufen Status und Aufträge; Ablagen und Updates bisher nur lokal getestet. Das automatische *Erstellen* von Akeeba-Backups ist noch ungetestet (siehe „Hinweise und Grenzen“). Bitte zuerst auf einer Testseite ausprobieren. Rückmeldungen sind sehr willkommen.
 
 ## Was Seitenwart macht
 
@@ -28,7 +28,7 @@ Seitenwart braucht keine eigene Schnittstelle. Die beiden Beiträge sind normale
    {"auftraege": [{"id": "2026-12-15-1", "aktion": "updates_einspielen", "backup_vorher": true}]}
    ```
 2. **Sofort starten:** Wird dieser Beitrag im Frontend aufgerufen, läuft Seitenwart sofort. Das funktioniert auch, wenn er unveröffentlicht ist und die Seite im Wartungsmodus steht (die Seite antwortet trotzdem mit 404 bzw. der Wartungsseite). Bei MCP-Servern geht das z. B. mit einem Werkzeug wie `get_rendered_page`.
-3. **Ergebnis lesen:** Im Beitrag „Seitenwart – Status“ steht oben eine kurze Zusammenfassung und darunter alles als JSON.
+3. **Ergebnis lesen:** Im Beitrag „Seitenwart – Status“ steht oben eine kurze Zusammenfassung und darunter alles als JSON. (Seitenwart leert danach den Antwort-Cache von „MCP Server for Joomla“, damit der neue Stand sofort lesbar ist. Andere Zugänge mit eigenem Cache zeigen ihn eventuell erst etwas später.)
 
 So kann man mit einer Frage wie „Wie ist der Stand meiner Seiten?“ oder „Spiel überall die Updates ein“ mehrere Seiten auf einmal warten, ohne sich einzuloggen.
 
@@ -56,7 +56,7 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 
 ## 1. Installieren
 
-1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.1.0.zip` hochladen (aus den [Releases](https://github.com/wrfleischer/seitenwart-joomla/releases) oder selbst gebaut mit `./build.sh`).
+1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.1.1.zip` hochladen (aus den [Releases](https://github.com/wrfleischer/seitenwart-joomla/releases) oder selbst gebaut mit `./build.sh`).
    Das installiert die Bibliothek, „System - Seitenwart“ und „Aufgabe - Seitenwart“ und schaltet beide Plugins ein. Ein Update von 1.0 auf 1.1 geht einfach durch Drüberinstallieren.
 2. **System → Plugins → „System - Seitenwart“** öffnen. Beim ersten Öffnen legt Seitenwart die beiden Beiträge an. Ihre IDs stehen oben im Reiter „Allgemein“.
 3. **System → Geplante Aufgaben → Neu → „Seitenwart: Wartung“**, alle 15 Minuten.

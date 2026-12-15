@@ -8,6 +8,7 @@
 
 namespace Rfleischer\Seitenwart\Channel;
 
+use Joomla\CMS\Cache\CacheControllerFactoryInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\User\User;
 use Joomla\CMS\User\UserFactoryInterface;
@@ -180,6 +181,23 @@ final class ArticleChannel
                 ->bind(':now', $now)
                 ->bind(':id', $id, ParameterType::INTEGER)
         )->execute();
+
+        self::clearApiCaches();
+    }
+
+    /**
+     * The article was changed directly in the database, so caches of API extensions do not notice.
+     * "MCP Server for Joomla" keeps answers for a minute in the cache group com_mcpserver; clear it so
+     * that the next read of the status article returns the new text.
+     */
+    private static function clearApiCaches(): void
+    {
+        try {
+            Factory::getContainer()->get(CacheControllerFactoryInterface::class)
+                ->createCacheController('callback', ['defaultgroup' => 'com_mcpserver'])
+                ->clean('com_mcpserver');
+        } catch (\Throwable) {
+        }
     }
 
     /* ------------------------------------------------------------------ orders */

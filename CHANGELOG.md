@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.1.1 – 2026-12-15
+- Nach dem Schreiben des Status wird der Antwort-Cache von „MCP Server for Joomla“ geleert, damit ein KI-Assistent sofort den neuen Status liest (vorher bis zu 60 Sekunden alter Stand).
+- Beschriftung „Aufträge aus Drive annehmen“ → „Aufträge annehmen“.
+- Auf der ersten echten Seite getestet (Joomla 6.2.2, PHP 8.5, MySQL 8.4, Wartungsmodus): Beiträge anlegen, Status schreiben, Auftrag „updates_suchen“ über den Beitrag.
+
 ## 1.1.0 – 2026-12-15
 - **Status und Aufträge ohne Cloud:** Statt `status.json`/`auftrag.json` in Google Drive nutzt Seitenwart jetzt zwei unveröffentlichte Joomla-Beiträge („Seitenwart – Status“ und „Seitenwart – Aufträge“). Status, Update-Prüfung, Aufträge und Updates funktionieren damit auf jeder Seite, auch ohne Google Drive.
 - Aufträge zählen nur, wenn ein Super User den Auftrags-Beitrag zuletzt gespeichert hat.
