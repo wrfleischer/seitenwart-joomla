@@ -5,7 +5,7 @@
 	<creationDate>2026-12</creationDate>
 	<copyright>(C) 2026 Ralf Fleischer</copyright>
 	<license>GNU General Public License version 2 or later</license>
-	<version>1.0.0</version>
+	<version>1.1.0</version>
 	<description>PLG_SYSTEM_SEITENWART_XML_DESCRIPTION</description>
 	<namespace path="src">Rfleischer\Plugin\System\Seitenwart</namespace>
 	<files>
@@ -37,37 +37,9 @@
 	</update>
 	<config>
 		<fields name="params">
-			<fieldset name="basic" label="PLG_SYSTEM_SEITENWART_FIELDSET_DRIVE" addfieldprefix="Rfleischer\Plugin\System\Seitenwart\Field">
-				<field name="connection" type="seitenwartconnect" label="PLG_SYSTEM_SEITENWART_CONNECTION_LABEL" />
-				<field name="client_id" type="text" label="PLG_SYSTEM_SEITENWART_CLIENT_ID_LABEL" description="PLG_SYSTEM_SEITENWART_CLIENT_ID_DESC" filter="trim" />
-				<field name="client_secret" type="password" label="PLG_SYSTEM_SEITENWART_CLIENT_SECRET_LABEL" filter="trim" autocomplete="off" />
-				<field name="root_folder_name" type="text" default="Website-Backups" label="PLG_SYSTEM_SEITENWART_ROOT_FOLDER_LABEL" description="PLG_SYSTEM_SEITENWART_ROOT_FOLDER_DESC" filter="trim" />
+			<fieldset name="basic" label="PLG_SYSTEM_SEITENWART_FIELDSET_GENERAL" addfieldprefix="Rfleischer\Plugin\System\Seitenwart\Field">
+				<field name="info" type="seitenwartinfo" label="PLG_SYSTEM_SEITENWART_INFO_LABEL" />
 				<field name="site_name" type="text" label="PLG_SYSTEM_SEITENWART_SITE_NAME_LABEL" description="PLG_SYSTEM_SEITENWART_SITE_NAME_DESC" hint="PLG_SYSTEM_SEITENWART_SITE_NAME_HINT" filter="trim" />
-			</fieldset>
-			<fieldset name="backups" label="PLG_SYSTEM_SEITENWART_FIELDSET_BACKUPS">
-				<field name="upload_enabled" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="PLG_SYSTEM_SEITENWART_UPLOAD_ENABLED_LABEL">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="source" type="list" default="akeeba" label="PLG_SYSTEM_SEITENWART_SOURCE_LABEL" description="PLG_SYSTEM_SEITENWART_SOURCE_DESC">
-					<option value="akeeba">PLG_SYSTEM_SEITENWART_SOURCE_AKEEBA</option>
-					<option value="ordner">PLG_SYSTEM_SEITENWART_SOURCE_FOLDER</option>
-				</field>
-				<field name="backup_folder" type="text" label="PLG_SYSTEM_SEITENWART_BACKUP_FOLDER_LABEL" description="PLG_SYSTEM_SEITENWART_BACKUP_FOLDER_DESC" hint="administrator/components/com_akeebabackup/backup" filter="trim" />
-				<field name="min_age" type="number" default="15" min="1" filter="int" label="PLG_SYSTEM_SEITENWART_MIN_AGE_LABEL" description="PLG_SYSTEM_SEITENWART_MIN_AGE_DESC" showon="source:ordner" />
-				<field name="keep_count" type="number" default="5" min="1" max="100" filter="int" label="PLG_SYSTEM_SEITENWART_KEEP_LABEL" description="PLG_SYSTEM_SEITENWART_KEEP_DESC" />
-				<field name="upload_old" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="PLG_SYSTEM_SEITENWART_UPLOAD_OLD_LABEL" description="PLG_SYSTEM_SEITENWART_UPLOAD_OLD_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="encrypt" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="PLG_SYSTEM_SEITENWART_ENCRYPT_LABEL" description="PLG_SYSTEM_SEITENWART_ENCRYPT_DESC">
-					<option value="0">JNO</option>
-					<option value="1">JYES</option>
-				</field>
-				<field name="encrypt_password" type="password" label="PLG_SYSTEM_SEITENWART_PASSWORD_LABEL" description="PLG_SYSTEM_SEITENWART_PASSWORD_DESC" autocomplete="new-password" showon="encrypt:1" />
-				<field name="chunk_mb" type="number" default="8" min="1" max="64" filter="int" label="PLG_SYSTEM_SEITENWART_CHUNK_LABEL" description="PLG_SYSTEM_SEITENWART_CHUNK_DESC" />
-			</fieldset>
-			<fieldset name="wartung" label="PLG_SYSTEM_SEITENWART_FIELDSET_MAINTENANCE">
 				<field name="allow_orders" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="PLG_SYSTEM_SEITENWART_ALLOW_ORDERS_LABEL" description="PLG_SYSTEM_SEITENWART_ALLOW_ORDERS_DESC">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
@@ -76,18 +48,61 @@
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
+				<field name="update_interval" type="number" default="12" min="1" filter="int" label="PLG_SYSTEM_SEITENWART_UPDATE_INTERVAL_LABEL" description="PLG_SYSTEM_SEITENWART_UPDATE_INTERVAL_DESC" />
+				<field name="trigger_interval" type="number" default="30" min="10" filter="int" label="PLG_SYSTEM_SEITENWART_TRIGGER_INTERVAL_LABEL" description="PLG_SYSTEM_SEITENWART_TRIGGER_INTERVAL_DESC" />
+				<field name="run_seconds" type="number" default="20" min="5" max="120" filter="int" label="PLG_SYSTEM_SEITENWART_RUN_SECONDS_LABEL" description="PLG_SYSTEM_SEITENWART_RUN_SECONDS_DESC" />
+				<field name="trigger_note" type="note" description="PLG_SYSTEM_SEITENWART_TRIGGER_NOTE" class="alert alert-info" />
+			</fieldset>
+			<fieldset name="backups" label="PLG_SYSTEM_SEITENWART_FIELDSET_BACKUPS">
+				<field name="backup_tool" type="list" default="auto" label="PLG_SYSTEM_SEITENWART_BACKUP_TOOL_LABEL" description="PLG_SYSTEM_SEITENWART_BACKUP_TOOL_DESC">
+					<option value="auto">PLG_SYSTEM_SEITENWART_BACKUP_TOOL_AUTO</option>
+					<option value="akeeba">PLG_SYSTEM_SEITENWART_BACKUP_TOOL_AKEEBA</option>
+					<option value="ordner">PLG_SYSTEM_SEITENWART_BACKUP_TOOL_FOLDER</option>
+					<option value="keins">PLG_SYSTEM_SEITENWART_BACKUP_TOOL_NONE</option>
+				</field>
+				<field name="backup_folder" type="text" label="PLG_SYSTEM_SEITENWART_BACKUP_FOLDER_LABEL" description="PLG_SYSTEM_SEITENWART_BACKUP_FOLDER_DESC" hint="administrator/components/com_akeebabackup/backup" filter="trim" showon="backup_tool:auto,akeeba,ordner" />
+				<field name="min_age" type="number" default="15" min="1" filter="int" label="PLG_SYSTEM_SEITENWART_MIN_AGE_LABEL" description="PLG_SYSTEM_SEITENWART_MIN_AGE_DESC" showon="backup_tool:ordner" />
+				<field name="akeeba_profile" type="number" default="1" min="1" filter="int" label="PLG_SYSTEM_SEITENWART_PROFILE_LABEL" showon="backup_tool:auto,akeeba" />
 				<field name="backup_before_update" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="PLG_SYSTEM_SEITENWART_BACKUP_BEFORE_LABEL" description="PLG_SYSTEM_SEITENWART_BACKUP_BEFORE_DESC">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>
 				</field>
-				<field name="akeeba_profile" type="number" default="1" min="1" filter="int" label="PLG_SYSTEM_SEITENWART_PROFILE_LABEL" />
-				<field name="update_interval" type="number" default="12" min="1" filter="int" label="PLG_SYSTEM_SEITENWART_UPDATE_INTERVAL_LABEL" description="PLG_SYSTEM_SEITENWART_UPDATE_INTERVAL_DESC" />
+				<field name="backup_max_age" type="number" default="24" min="1" filter="int" label="PLG_SYSTEM_SEITENWART_BACKUP_MAX_AGE_LABEL" description="PLG_SYSTEM_SEITENWART_BACKUP_MAX_AGE_DESC" showon="backup_tool:ordner" />
 			</fieldset>
-			<fieldset name="ausloeser" label="PLG_SYSTEM_SEITENWART_FIELDSET_TRIGGER">
-				<field name="trigger_note" type="note" description="PLG_SYSTEM_SEITENWART_TRIGGER_NOTE" class="alert alert-info" />
-				<field name="trigger_article_id" type="number" default="0" min="0" filter="int" label="PLG_SYSTEM_SEITENWART_TRIGGER_ARTICLE_LABEL" description="PLG_SYSTEM_SEITENWART_TRIGGER_ARTICLE_DESC" />
-				<field name="trigger_interval" type="number" default="30" min="10" filter="int" label="PLG_SYSTEM_SEITENWART_TRIGGER_INTERVAL_LABEL" />
-				<field name="run_seconds" type="number" default="20" min="5" max="120" filter="int" label="PLG_SYSTEM_SEITENWART_RUN_SECONDS_LABEL" description="PLG_SYSTEM_SEITENWART_RUN_SECONDS_DESC" />
+			<fieldset name="ablage" label="PLG_SYSTEM_SEITENWART_FIELDSET_STORAGE" addfieldprefix="Rfleischer\Plugin\System\Seitenwart\Field">
+				<field name="storage" type="list" default="keine" label="PLG_SYSTEM_SEITENWART_STORAGE_LABEL" description="PLG_SYSTEM_SEITENWART_STORAGE_DESC">
+					<option value="keine">PLG_SYSTEM_SEITENWART_STORAGE_NONE</option>
+					<option value="drive">PLG_SYSTEM_SEITENWART_STORAGE_DRIVE</option>
+					<option value="webdav">PLG_SYSTEM_SEITENWART_STORAGE_WEBDAV</option>
+				</field>
+				<field name="root_folder_name" type="text" default="Website-Backups" label="PLG_SYSTEM_SEITENWART_ROOT_FOLDER_LABEL" description="PLG_SYSTEM_SEITENWART_ROOT_FOLDER_DESC" filter="trim" showon="storage!:keine" />
+				<field name="connection" type="seitenwartconnect" label="PLG_SYSTEM_SEITENWART_CONNECTION_LABEL" showon="storage:drive" />
+				<field name="client_id" type="text" label="PLG_SYSTEM_SEITENWART_CLIENT_ID_LABEL" description="PLG_SYSTEM_SEITENWART_CLIENT_ID_DESC" filter="trim" showon="storage:drive" />
+				<field name="client_secret" type="password" label="PLG_SYSTEM_SEITENWART_CLIENT_SECRET_LABEL" filter="trim" autocomplete="off" showon="storage:drive" />
+				<field name="webdav_url" type="url" label="PLG_SYSTEM_SEITENWART_WEBDAV_URL_LABEL" description="PLG_SYSTEM_SEITENWART_WEBDAV_URL_DESC" hint="https://cloud.example.de/remote.php/dav/files/BENUTZER/" filter="url" showon="storage:webdav" />
+				<field name="webdav_user" type="text" label="PLG_SYSTEM_SEITENWART_WEBDAV_USER_LABEL" filter="trim" autocomplete="off" showon="storage:webdav" />
+				<field name="webdav_password" type="password" label="PLG_SYSTEM_SEITENWART_WEBDAV_PASSWORD_LABEL" description="PLG_SYSTEM_SEITENWART_WEBDAV_PASSWORD_DESC" autocomplete="new-password" showon="storage:webdav" />
+				<field name="webdav_mode" type="list" default="auto" label="PLG_SYSTEM_SEITENWART_WEBDAV_MODE_LABEL" description="PLG_SYSTEM_SEITENWART_WEBDAV_MODE_DESC" showon="storage:webdav">
+					<option value="auto">PLG_SYSTEM_SEITENWART_WEBDAV_MODE_AUTO</option>
+					<option value="nextcloud">PLG_SYSTEM_SEITENWART_WEBDAV_MODE_NEXTCLOUD</option>
+					<option value="einfach">PLG_SYSTEM_SEITENWART_WEBDAV_MODE_PLAIN</option>
+				</field>
+				<field name="webdav_test" type="seitenwartwebdav" label="PLG_SYSTEM_SEITENWART_WEBDAV_TEST_LABEL" showon="storage:webdav" />
+				<field name="upload_enabled" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="PLG_SYSTEM_SEITENWART_UPLOAD_ENABLED_LABEL" showon="storage!:keine">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="keep_count" type="number" default="5" min="1" max="100" filter="int" label="PLG_SYSTEM_SEITENWART_KEEP_LABEL" description="PLG_SYSTEM_SEITENWART_KEEP_DESC" showon="storage!:keine" />
+				<field name="upload_old" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="PLG_SYSTEM_SEITENWART_UPLOAD_OLD_LABEL" description="PLG_SYSTEM_SEITENWART_UPLOAD_OLD_DESC" showon="storage!:keine">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="encrypt" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="PLG_SYSTEM_SEITENWART_ENCRYPT_LABEL" description="PLG_SYSTEM_SEITENWART_ENCRYPT_DESC" showon="storage!:keine">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="encrypt_password" type="password" label="PLG_SYSTEM_SEITENWART_PASSWORD_LABEL" description="PLG_SYSTEM_SEITENWART_PASSWORD_DESC" autocomplete="new-password" showon="storage!:keine[AND]encrypt:1" />
+				<field name="chunk_mb" type="number" default="8" min="1" max="64" filter="int" label="PLG_SYSTEM_SEITENWART_CHUNK_LABEL" description="PLG_SYSTEM_SEITENWART_CHUNK_DESC" showon="storage!:keine" />
 			</fieldset>
 		</fields>
 	</config>

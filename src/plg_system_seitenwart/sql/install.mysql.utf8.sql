@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS `#__seitenwart_files` (
   `parts` int NOT NULL DEFAULT 1,
   `size` bigint NOT NULL DEFAULT 0,
   `status` varchar(20) NOT NULL DEFAULT 'neu',
+  `target` varchar(20) NOT NULL DEFAULT 'drive',
   `job` text,
   `upload_path` varchar(1024) DEFAULT NULL,
   `upload_size` bigint NOT NULL DEFAULT 0,

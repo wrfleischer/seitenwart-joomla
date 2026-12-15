@@ -8,17 +8,17 @@
 
 namespace Rfleischer\Seitenwart;
 
-use Rfleischer\Seitenwart\Akeeba\AkeebaBridge;
+use Rfleischer\Seitenwart\Backup\BackupTool;
 use Rfleischer\Seitenwart\Backup\Uploader;
-use Rfleischer\Seitenwart\Drive\GoogleDrive;
 use Rfleischer\Seitenwart\Maintenance\Orders;
 use Rfleischer\Seitenwart\Maintenance\StatusBuilder;
 use Rfleischer\Seitenwart\Maintenance\UpdateService;
+use Rfleischer\Seitenwart\Storage\Targets;
 
 \defined('_JEXEC') or die;
 
 /**
- * One run of Seitenwart: orders → backup upload → status file. Called by the scheduler task,
+ * One run of Seitenwart: orders → backup upload → status article. Called by the scheduler task,
  * the trigger article and the "Jetzt ausführen" button.
  */
 final class Worker
@@ -48,38 +48,28 @@ final class Worker
         try {
             UpdateService::check(false);
 
-            if (GoogleDrive::isConnected()) {
-                $drive = new GoogleDrive();
+            try {
+                (new Orders())->run($deadline);
+            } catch (\Throwable $e) {
+                Log::error('Aufträge: ' . $e->getMessage());
+                $messages[] = 'Aufträge: ' . $e->getMessage();
+            }
 
-                if (State::get('upload.since') === null) {
-                    State::set('upload.since', gmdate('Y-m-d H:i:s'));
-                }
-
+            if (Targets::active() !== null && Config::bool('upload_enabled', true) && !BackupTool::running()) {
                 try {
-                    (new Orders($drive))->run($deadline);
+                    $result     = (new Uploader())->run($deadline);
+                    $messages[] = $result['message'];
                 } catch (\Throwable $e) {
-                    Log::error('Aufträge: ' . $e->getMessage());
-                    $messages[] = 'Aufträge: ' . $e->getMessage();
+                    Log::error('Upload: ' . $e->getMessage());
+                    $messages[] = 'Upload: ' . $e->getMessage();
                 }
+            }
 
-                if (Config::bool('upload_enabled', true) && !AkeebaBridge::backupRunning()) {
-                    try {
-                        $result     = (new Uploader())->run($deadline);
-                        $messages[] = $result['message'];
-                    } catch (\Throwable $e) {
-                        Log::error('Upload: ' . $e->getMessage());
-                        $messages[] = 'Upload: ' . $e->getMessage();
-                    }
-                }
-
-                try {
-                    StatusBuilder::write($drive);
-                } catch (\Throwable $e) {
-                    Log::error('Status schreiben: ' . $e->getMessage());
-                    $messages[] = 'Status: ' . $e->getMessage();
-                }
-            } else {
-                $messages[] = 'Google Drive ist nicht verbunden.';
+            try {
+                StatusBuilder::write();
+            } catch (\Throwable $e) {
+                Log::error('Status schreiben: ' . $e->getMessage());
+                $messages[] = 'Status: ' . $e->getMessage();
             }
         } finally {
             State::set('worker.last', ['zeit' => gmdate('c'), 'sekunden' => round(microtime(true) - $start, 1), 'meldung' => implode(' ', $messages)]);
@@ -108,7 +98,11 @@ final class Worker
         @ignore_user_abort(true);
 
         try {
-            $step = AkeebaBridge::backupStep('Seitenwart: geplantes Backup', microtime(true) + max(5, $seconds));
+            if (!BackupTool::canCreate()) {
+                return ['ran' => false, 'more' => false, 'ok' => true, 'message' => 'Mit dem eingestellten Backup-Programm („' . BackupTool::label() . '“) kann Seitenwart keine Backups erstellen.'];
+            }
+
+            $step = BackupTool::createStep('Seitenwart: geplantes Backup', microtime(true) + max(5, $seconds));
 
             if ($step['error'] !== '') {
                 Log::error($step['error']);
@@ -132,8 +126,8 @@ final class Worker
     {
         try {
             return \is_array(State::get('orders.job'))
-                || AkeebaBridge::backupRunning()
-                || (GoogleDrive::isConnected() && Config::bool('upload_enabled', true) && (new Uploader())->hasPending());
+                || BackupTool::running()
+                || (Targets::active() !== null && Config::bool('upload_enabled', true) && (new Uploader())->hasPending());
         } catch (\Throwable) {
             return false;
         }

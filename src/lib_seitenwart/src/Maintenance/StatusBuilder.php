@@ -9,32 +9,31 @@
 namespace Rfleischer\Seitenwart\Maintenance;
 
 use Joomla\CMS\Factory;
-use Joomla\CMS\Uri\Uri;
 use Joomla\CMS\Version;
-use Rfleischer\Seitenwart\Akeeba\AkeebaBridge;
+use Rfleischer\Seitenwart\Backup\BackupTool;
 use Rfleischer\Seitenwart\Backup\Uploader;
+use Rfleischer\Seitenwart\Channel\ArticleChannel;
 use Rfleischer\Seitenwart\Config;
-use Rfleischer\Seitenwart\Drive\GoogleDrive;
 use Rfleischer\Seitenwart\Log;
 use Rfleischer\Seitenwart\State;
+use Rfleischer\Seitenwart\Storage\Targets;
 
 \defined('_JEXEC') or die;
 
 /**
- * Builds status.json and writes it to the site's Drive folder.
+ * Builds the status and writes it into the article "Seitenwart – Status".
  */
 final class StatusBuilder
 {
-    public const FILE = 'status.json';
-
     public static function build(): array
     {
         $db      = State::db();
         $updates = UpdateService::available();
-        $last    = AkeebaBridge::lastRecord();
+        $last    = BackupTool::lastRecord();
+        $target  = Targets::active();
         $backups = [];
 
-        foreach (\array_slice(AkeebaBridge::availableBackups(), 0, 5) as $b) {
+        foreach (\array_slice(BackupTool::available(), 0, 5) as $b) {
             $backups[] = [
                 'zeit'         => $b['start'] ? $b['start'] . ' UTC' : null,
                 'beschreibung' => $b['description'],
@@ -43,71 +42,82 @@ final class StatusBuilder
             ];
         }
 
+        $storage = ['ziel' => 'keine', 'hinweis' => 'Backups bleiben nur auf dem Server.'];
+
+        if ($target !== null) {
+            $storage = array_merge(
+                [
+                    'ziel'           => $target->label(),
+                    'bereit'         => $target->ready(),
+                    'problem'        => $target->problem() ?: null,
+                    'ordner'         => $target->link(),
+                    'aufbewahren'    => Config::int('keep_count', 5),
+                    'verschluesselt' => Config::bool('encrypt', true),
+                ],
+                (new Uploader($target))->summary()
+            );
+        }
+
         return [
-            'seite'          => Config::siteName(),
-            'url'            => Config::siteRoot(),
-            'stand'          => gmdate('c'),
-            'seitenwart'     => Config::VERSION,
-            'system'         => [
+            'seite'      => Config::siteName(),
+            'url'        => Config::siteRoot(),
+            'stand'      => gmdate('c'),
+            'seitenwart' => Config::VERSION,
+            'system'     => [
                 'joomla'    => (new Version())->getShortVersion(),
                 'php'       => PHP_VERSION,
                 'datenbank' => $db->getServerType() . ' ' . $db->getVersion(),
                 'offline'   => (bool) Factory::getApplication()->get('offline'),
                 'debug'     => (bool) Factory::getApplication()->get('debug'),
             ],
-            'updates'        => $updates,
-            'backups'        => [
-                'akeeba_installiert' => AkeebaBridge::installed(),
-                'letzter_versuch'    => $last ? [
-                    'zeit'   => ($last['backupstart'] ?? '') . ' UTC',
-                    'status' => $last['status'] ?? '',
-                ] : null,
-                'auf_dem_server'     => $backups,
-                'backup_laeuft'      => AkeebaBridge::backupRunning(),
-                'google_drive'       => array_merge(
-                    ['verbunden' => GoogleDrive::isConnected(), 'aufbewahren' => Config::int('keep_count', 5), 'verschluesselt' => Config::bool('encrypt', true)],
-                    (new Uploader())->summary()
-                ),
+            'updates'    => $updates,
+            'backups'    => [
+                'programm'        => BackupTool::label(),
+                'kann_erstellen'  => BackupTool::canCreate(),
+                'letzter_versuch' => $last ? ['zeit' => ($last['backupstart'] ?? '') . ' UTC', 'status' => $last['status'] ?? ''] : null,
+                'auf_dem_server'  => $backups,
+                'backup_laeuft'   => BackupTool::running(),
             ],
-            'wartung'        => [
-                'auftraege_erlaubt' => Config::bool('allow_orders', true),
-                'updates_erlaubt'   => Config::bool('allow_updates', false),
-                'backup_vor_update' => Config::bool('backup_before_update', true),
-                'laufender_auftrag' => Orders::current(),
-                'letzte_auftraege'  => array_reverse(State::get('orders.results', [])),
+            'ablage'     => $storage,
+            'wartung'    => [
+                'auftraege_erlaubt'  => Config::bool('allow_orders', true),
+                'updates_erlaubt'    => Config::bool('allow_updates', false),
+                'backup_vor_update'  => Config::bool('backup_before_update', true),
+                'auftrags_beitrag'   => (int) State::get('article.' . ArticleChannel::ORDERS, 0),
+                'laufender_auftrag'  => Orders::current(),
+                'letzte_auftraege'   => array_reverse(State::get('orders.results', [])),
             ],
-            'meldungen'      => array_reverse(array_values(array_filter(Log::recent(30), fn($e) => $e['stufe'] !== 'info' && strtotime($e['zeit']) > time() - 3 * 86400))),
+            'meldungen'  => array_reverse(array_values(array_filter(Log::recent(30), fn($e) => $e['stufe'] !== 'info' && strtotime($e['zeit']) > time() - 3 * 86400))),
             'letzte_aktivitaet' => array_reverse(Log::recent(10)),
         ];
     }
 
-    public static function write(GoogleDrive $drive): void
+    public static function write(): void
     {
-        $json   = json_encode(self::build(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $stored = State::get('drive.status_file');
-
-        if (\is_array($stored) && !empty($stored['id']) && $drive->updateContent($stored['id'], $json, 'application/json')) {
-            State::set('status.written', time());
-
-            return;
-        }
-
-        $folder = $drive->ensureSiteFolder();
-        $found  = $drive->search(
-            "'" . $folder['id'] . "' in parents and appProperties has { key='" . GoogleDrive::APP_KEY . "' and value='status' }",
-            'createdTime'
-        );
-
-        if ($found && $drive->updateContent($found[0]['id'], $json, 'application/json')) {
-            $id = $found[0]['id'];
-        } else {
-            $id = $drive->createSmallFile($folder['id'], self::FILE, $json, 'application/json', [
-                GoogleDrive::APP_KEY => 'status',
-                'site'               => Config::siteName(),
-            ])['id'];
-        }
-
-        State::set('drive.status_file', ['id' => $id]);
+        $status = self::build();
+        ArticleChannel::writeStatus($status, self::summary($status));
         State::set('status.written', time());
+    }
+
+    /** Short readable summary above the JSON block (for people looking at the article in the backend). */
+    private static function summary(array $s): string
+    {
+        $e     = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        $ext   = $s['updates']['erweiterungen'];
+        $lines = [];
+
+        $lines[] = '<p><strong>Stand:</strong> ' . $e(Factory::getDate($s['stand'])->format('d.m.Y H:i')) . ' UTC · Joomla ' . $e($s['system']['joomla']) . ' · PHP ' . $e($s['system']['php']) . '</p>';
+        $lines[] = '<p><strong>Updates:</strong> '
+            . ($s['updates']['joomla'] ? 'Joomla ' . $e($s['updates']['joomla']['neu']) . ' verfügbar. ' : '')
+            . ($ext ? \count($ext) . ' Erweiterung(en): ' . $e(implode(', ', array_map(fn($u) => $u['name'] . ' ' . $u['installiert'] . ' → ' . $u['neu'], $ext))) : 'Keine Erweiterungs-Updates.')
+            . '</p>';
+        $lines[] = '<p><strong>Backups:</strong> ' . $e($s['backups']['programm']) . ', ' . \count($s['backups']['auf_dem_server']) . ' auf dem Server. Ablage: ' . $e($s['ablage']['ziel'])
+            . (!empty($s['ablage']['problem']) ? ' – ' . $e($s['ablage']['problem']) : '') . '</p>';
+
+        if ($s['meldungen']) {
+            $lines[] = '<p><strong>Meldungen:</strong> ' . $e($s['meldungen'][0]['text']) . (\count($s['meldungen']) > 1 ? ' (+' . (\count($s['meldungen']) - 1) . ')' : '') . '</p>';
+        }
+
+        return implode("\n", $lines);
     }
 }

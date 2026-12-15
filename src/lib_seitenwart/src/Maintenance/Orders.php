@@ -8,77 +8,35 @@
 
 namespace Rfleischer\Seitenwart\Maintenance;
 
-use Rfleischer\Seitenwart\Akeeba\AkeebaBridge;
+use Rfleischer\Seitenwart\Backup\BackupTool;
 use Rfleischer\Seitenwart\Backup\Uploader;
+use Rfleischer\Seitenwart\Channel\ArticleChannel;
 use Rfleischer\Seitenwart\Config;
-use Rfleischer\Seitenwart\Drive\GoogleDrive;
 use Rfleischer\Seitenwart\Log;
 use Rfleischer\Seitenwart\State;
 
 \defined('_JEXEC') or die;
 
 /**
- * Orders ("Aufträge") arrive through the file auftrag.json in the site's Drive folder.
+ * Orders ("Aufträge") arrive through the article "Seitenwart – Aufträge" on the site itself.
  *
- * The site never rewrites that file after creating it (so it never overwrites a new order that was
- * added at the same moment). It remembers which order IDs it handled and reports results in status.json.
+ * Seitenwart never rewrites that article (so it never overwrites a new order that was added at the
+ * same moment). It remembers which order IDs it handled and reports results in the status article.
  *
  * Long orders (backup, updates) run as a job over several runs; only one job runs at a time.
  */
 final class Orders
 {
-    public const FILE = 'auftrag.json';
-
     public const ACTIONS = [
         'status_aktualisieren' => 'Status sofort neu schreiben',
         'updates_suchen'       => 'Alle Update-Server jetzt fragen',
-        'backup_erstellen'     => 'Akeeba-Backup erstellen (danach automatisch nach Drive)',
+        'backup_erstellen'     => 'Backup erstellen (nur mit Akeeba Backup), danach in die Ablage kopieren',
         'backups_hochladen'    => 'Fehlgeschlagene Uploads neu versuchen und Upload anstoßen',
         'updates_einspielen'   => 'Erweiterungs-Updates einspielen (optional "nur": [...], "backup_vorher": true/false)',
     ];
 
     private const UPDATE_ACTIONS = ['updates_einspielen'];
 
-    public function __construct(private GoogleDrive $drive)
-    {
-    }
-
-    /** Creates auftrag.json once and returns its Drive ID. */
-    public function ensureFile(): string
-    {
-        $stored = State::get('drive.order_file');
-
-        if (\is_array($stored) && !empty($stored['id']) && $this->drive->getFile($stored['id'])) {
-            return $stored['id'];
-        }
-
-        $folder = $this->drive->ensureSiteFolder();
-        $found  = $this->drive->search(
-            "'" . $folder['id'] . "' in parents and appProperties has { key='" . GoogleDrive::APP_KEY . "' and value='auftrag' }",
-            'createdTime'
-        );
-
-        if ($found) {
-            $id = $found[0]['id'];
-        } else {
-            $content = json_encode([
-                'hinweis'           => 'Aufträge an Seitenwart auf ' . Config::siteName() . '. Neuen Auftrag unten in "auftraege" eintragen, jeder mit eigener "id". Ergebnisse stehen in status.json. Erledigte Einträge dürfen gelöscht werden.',
-                'beispiel'          => ['id' => '2026-12-15-1', 'aktion' => 'updates_einspielen', 'nur' => [], 'backup_vorher' => true],
-                'erlaubte_aktionen' => self::ACTIONS,
-                'auftraege'         => [],
-            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-            $file = $this->drive->createSmallFile($folder['id'], self::FILE, $content, 'application/json', [
-                GoogleDrive::APP_KEY => 'auftrag',
-                'site'               => Config::siteName(),
-            ]);
-            $id = $file['id'];
-        }
-
-        State::set('drive.order_file', ['id' => $id]);
-
-        return $id;
-    }
 
     /** Reads new orders, runs quick ones, starts long ones, continues a running job. */
     public function run(float $deadline): void
@@ -89,25 +47,21 @@ final class Orders
             return;
         }
 
-        $raw = $this->drive->download($this->ensureFile());
+        $read = ArticleChannel::readOrders();
 
-        if ($raw === null) {
-            State::delete('drive.order_file');
-
-            return;
-        }
-
-        $data = json_decode($raw, true);
-
-        if (!\is_array($data)) {
-            $this->result(['id' => '?', 'aktion' => '?'], 'fehler', 'auftrag.json ist kein gültiges JSON und wurde ignoriert.');
+        if ($read['fehler'] !== null) {
+            if (State::get('orders.read_error') !== $read['fehler']) {
+                Log::warning($read['fehler']);
+                State::set('orders.read_error', $read['fehler']);
+            }
 
             return;
         }
 
+        State::delete('orders.read_error');
         $done = State::get('orders.done', []);
 
-        foreach ((array) ($data['auftraege'] ?? []) as $order) {
+        foreach ($read['auftraege'] as $order) {
             if (!\is_array($order) || empty($order['id']) || empty($order['aktion'])) {
                 continue;
             }
@@ -152,7 +106,7 @@ final class Orders
         }
 
         if (\in_array($action, self::UPDATE_ACTIONS, true) && !Config::bool('allow_updates', false)) {
-            $this->result($order, 'abgelehnt', 'Updates per Auftrag sind auf dieser Seite nicht freigegeben (Seitenwart-Einstellungen → Wartung → "Updates per Auftrag erlauben").');
+            $this->result($order, 'abgelehnt', 'Updates per Auftrag sind auf dieser Seite nicht freigegeben (Seitenwart-Einstellungen → "Updates per Auftrag erlauben").');
 
             return;
         }
@@ -169,8 +123,11 @@ final class Orders
                 break;
 
             case 'backups_hochladen':
-                $count = (new Uploader())->retryFailed();
-                $this->result($order, 'erledigt', $count ? $count . ' fehlgeschlagene Datei(en) neu eingereiht.' : 'Upload angestoßen.');
+                $uploader = new Uploader();
+                $count    = $uploader->retryFailed();
+                $this->result($order, 'erledigt', \Rfleischer\Seitenwart\Storage\Targets::active() === null
+                    ? 'Es ist keine Ablage eingestellt, die Backups bleiben auf dem Server.'
+                    : ($count ? $count . ' fehlgeschlagene Datei(en) neu eingereiht.' : 'Upload angestoßen.'));
                 break;
 
             case 'backup_erstellen':
@@ -246,15 +203,11 @@ final class Orders
                 return $job;
 
             case 'backup':
-                if (!AkeebaBridge::installed() && !\Joomla\CMS\Component\ComponentHelper::isInstalled('com_akeebabackup')) {
-                    if ($job['aktion'] === 'backup_erstellen') {
-                        return $this->finish($job, 'fehler', 'Akeeba Backup ist auf dieser Seite nicht installiert.');
-                    }
-
-                    return $this->finish($job, 'abgelehnt', 'Kein Backup möglich (Akeeba Backup fehlt). Updates wurden deshalb nicht eingespielt. Ohne Backup: Auftrag mit "backup_vorher": false neu stellen.');
+                if (!BackupTool::canCreate()) {
+                    return $this->backupWithoutCreating($job);
                 }
 
-                $step = AkeebaBridge::backupStep('Seitenwart: ' . $job['aktion'] . ' ' . $job['id'], $deadline);
+                $step = BackupTool::createStep('Seitenwart: ' . $job['aktion'] . ' ' . $job['id'], $deadline);
 
                 if ($step['error'] !== '') {
                     $suffix = $job['aktion'] === 'backup_erstellen' ? '' : ' Updates wurden deshalb nicht eingespielt.';
@@ -272,7 +225,8 @@ final class Orders
                 Log::info('Backup für Auftrag ' . $job['id'] . ' fertig (Akeeba #' . $step['id'] . ').');
 
                 if ($job['aktion'] === 'backup_erstellen') {
-                    return $this->finish($job, 'erledigt', 'Backup erstellt (Akeeba #' . $step['id'] . '), es wird jetzt nach Google Drive hochgeladen.');
+                    return $this->finish($job, 'erledigt', 'Backup erstellt (Akeeba #' . $step['id'] . ').'
+                        . (\Rfleischer\Seitenwart\Storage\Targets::active() ? ' Es wird jetzt in die Ablage kopiert.' : ''));
                 }
 
                 $job['phase']     = 'updates';
@@ -309,7 +263,7 @@ final class Orders
                 $text .= '. ' . $check['hinweis'];
 
                 if (!$check['ok']) {
-                    $text .= ' ⚠ Bitte die Seite prüfen! Backup vor dem Update: Akeeba #' . ($job['backup_id'] ?? '–') . '.';
+                    $text .= ' ⚠ Bitte die Seite prüfen! Backup vor dem Update: ' . ($job['backup_id'] ?? 'keins') . '.';
                     Log::error('Nach Updates: ' . $check['hinweis']);
                 }
 
@@ -321,6 +275,37 @@ final class Orders
         }
 
         return $this->finish($job, 'fehler', 'Unbekannter Schritt ' . $job['phase']);
+    }
+
+    /**
+     * Backup tools that Seitenwart cannot start ("ordner", "keins"): accept a recent backup made by the
+     * other program, otherwise refuse the updates.
+     */
+    private function backupWithoutCreating(array $job): ?array
+    {
+        $tool  = BackupTool::key();
+        $hours = max(1, Config::int('backup_max_age', 24));
+
+        if ($job['aktion'] === 'backup_erstellen') {
+            return $this->finish($job, 'abgelehnt', $tool === 'keins'
+                ? 'Auf dieser Seite ist kein Backup-Programm eingestellt.'
+                : 'Mit „' . BackupTool::label() . '“ kann Seitenwart kein Backup selbst starten. Bitte das Backup im anderen Programm erstellen.');
+        }
+
+        if ($tool === 'ordner' && ($recent = BackupTool::recent($hours))) {
+            $job['backup_id'] = $recent['description'];
+            $job['phase']     = 'updates';
+            $job['_progress'] = true;
+            Log::info('Vorhandenes Backup „' . $recent['description'] . '“ ist jünger als ' . $hours . ' Stunden, Updates werden eingespielt.');
+
+            return $job;
+        }
+
+        $why = $tool === 'keins'
+            ? 'Auf dieser Seite ist kein Backup-Programm eingestellt.'
+            : 'Es gibt kein Backup, das jünger als ' . $hours . ' Stunden ist.';
+
+        return $this->finish($job, 'abgelehnt', $why . ' Updates wurden deshalb nicht eingespielt. Ohne Backup: Auftrag mit "backup_vorher": false neu stellen.');
     }
 
     private function finish(array $job, string $status, string $text, array $details = []): ?array

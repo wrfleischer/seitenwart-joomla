@@ -5,7 +5,7 @@
 	<creationDate>2026-12</creationDate>
 	<copyright>(C) 2026 Ralf Fleischer</copyright>
 	<license>GNU General Public License version 2 or later</license>
-	<version>1.0.0</version>
+	<version>1.1.0</version>
 	<description>PLG_TASK_SEITENWART_XML_DESCRIPTION</description>
 	<namespace path="src">Rfleischer\Plugin\Task\Seitenwart</namespace>
 	<files>

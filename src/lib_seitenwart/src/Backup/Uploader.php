@@ -9,18 +9,20 @@
 namespace Rfleischer\Seitenwart\Backup;
 
 use Joomla\CMS\Factory;
-use Rfleischer\Seitenwart\Akeeba\AkeebaBridge;
 use Rfleischer\Seitenwart\Config;
 use Rfleischer\Seitenwart\Crypto\StreamEncryptor;
-use Rfleischer\Seitenwart\Drive\GoogleDrive;
-use Rfleischer\Seitenwart\Drive\UploadSessionExpired;
 use Rfleischer\Seitenwart\Log;
 use Rfleischer\Seitenwart\State;
+use Rfleischer\Seitenwart\Storage\Target;
+use Rfleischer\Seitenwart\Storage\Targets;
+use Rfleischer\Seitenwart\Storage\UploadRestart;
+use Rfleischer\Seitenwart\Storage\WebdavTarget;
 
 \defined('_JEXEC') or die;
 
 /**
- * Copies finished backups to Google Drive, step by step so that no single request runs too long.
+ * Copies finished backups to the chosen storage target (Google Drive, Nextcloud/WebDAV),
+ * step by step so that no single request runs too long.
  *
  * Every archive part goes through: neu → verschluesseln → hochladen → fertig.
  * Progress is stored in #__seitenwart_files after every step, so an interrupted run simply continues.
@@ -31,11 +33,11 @@ final class Uploader
 
     private const MAX_ATTEMPTS = 6;
 
-    private ?GoogleDrive $drive = null;
+    private ?Target $target;
 
-    private function drive(): GoogleDrive
+    public function __construct(?Target $target = null)
     {
-        return $this->drive ??= new GoogleDrive();
+        $this->target = $target ?? Targets::active();
     }
 
     /**
@@ -43,10 +45,15 @@ final class Uploader
      */
     public function run(float $deadline): array
     {
-        if (!GoogleDrive::isConnected()) {
-            return ['status' => 'idle', 'message' => 'Google Drive ist nicht verbunden.'];
+        if ($this->target === null) {
+            return ['status' => 'idle', 'message' => ''];
         }
 
+        if (!$this->target->ready()) {
+            return ['status' => 'idle', 'message' => $this->target->label() . ': ' . $this->target->problem()];
+        }
+
+        $this->abandonOtherTargets();
         $this->discover();
 
         $worked   = false;
@@ -72,12 +79,12 @@ final class Uploader
             try {
                 $this->applyRetention();
             } catch (\Throwable $e) {
-                Log::warning('Aufräumen in Google Drive fehlgeschlagen: ' . $e->getMessage());
+                Log::warning('Aufräumen in ' . $this->target->label() . ' fehlgeschlagen: ' . $e->getMessage());
             }
         }
 
         if (!$worked) {
-            return ['status' => 'idle', 'message' => 'Alle Backups sind in Google Drive.'];
+            return ['status' => 'idle', 'message' => 'Alle Backups sind in ' . $this->target->label() . '.'];
         }
 
         return $this->pendingRows() === []
@@ -90,7 +97,7 @@ final class Uploader
     private function discover(): void
     {
         $keep    = max(1, Config::int('keep_count', 5));
-        $backups = \array_slice(AkeebaBridge::availableBackups(), 0, $keep);
+        $backups = \array_slice(BackupTool::available(), 0, $keep);
         $since   = (string) State::get('upload.since', '');
 
         foreach ($backups as $backup) {
@@ -104,7 +111,7 @@ final class Uploader
             }
 
             foreach ($backup['files'] as $index => $path) {
-                $key = $backup['ref'] . ':' . basename($path);
+                $key = $this->target->key() . ':' . $backup['ref'] . ':' . basename($path);
 
                 if ($this->rowByKey($key)) {
                     continue;
@@ -120,6 +127,7 @@ final class Uploader
                     'parts'       => \count($backup['files']),
                     'size'        => (int) @filesize($path),
                     'status'      => 'neu',
+                    'target'      => $this->target->key(),
                 ]);
             }
         }
@@ -196,8 +204,9 @@ final class Uploader
 
     private function uploadStep(array $row, float $deadline): bool
     {
-        $path  = (string) $row['upload_path'];
-        $total = (int) $row['upload_size'];
+        $path   = (string) $row['upload_path'];
+        $total  = (int) $row['upload_size'];
+        $target = $this->target;
 
         if (!is_file($path) || filesize($path) !== $total) {
             // Temporary file lost (tmp cleaned up): start this part again.
@@ -206,41 +215,45 @@ final class Uploader
             return false;
         }
 
-        $chunkSize = max(1, min(64, Config::int('chunk_mb', 8))) * 1048576;
-        $session   = (string) $row['upload_session'];
-        $offset    = (int) $row['upload_offset'];
-        $drive     = $this->drive();
-        $folder    = $drive->ensureSiteFolder();
+        $state  = json_decode((string) $row['upload_session'], true);
+        $offset = (int) $row['upload_offset'];
+        $meta   = [
+            'backup'    => $row['backup_ref'],
+            'time'      => (string) $row['backup_time'],
+            'part'      => $row['part'] . '/' . $row['parts'],
+            'encrypted' => str_ends_with($row['remote_name'], '.enc'),
+        ];
 
-        if ($session === '') {
-            $session = $drive->startResumable($folder['id'], $row['remote_name'], $total, [
-                GoogleDrive::APP_KEY => 'backup',
-                'site'               => Config::siteName(),
-                'backup'             => $row['backup_ref'],
-                'backup_time'        => (string) $row['backup_time'],
-                'part'               => $row['part'] . '/' . $row['parts'],
-                'encrypted'          => Config::bool('encrypt', true) ? '1' : '0',
-            ]);
-            $offset  = 0;
-            $this->update($row['id'], ['upload_session' => $session, 'upload_offset' => 0]);
+        // Plain WebDAV cannot upload in pieces: send the whole file at once.
+        if ($target instanceof WebdavTarget && !$target->isNextcloud()) {
+            $state = $target->start($row['remote_name'], $total, $meta);
+            $target->putFile($state, $path);
+
+            return $this->complete($row, $state);
+        }
+
+        if (!\is_array($state) || $state === []) {
+            $state  = $target->start($row['remote_name'], $total, $meta);
+            $offset = 0;
+            $this->update($row['id'], ['upload_session' => json_encode($state), 'upload_offset' => 0]);
         } elseif ($offset > 0) {
-            // Ask Google where the last run really stopped.
             try {
-                $status = $drive->uploadStatus($session, $total);
-
-                if ($status['done']) {
-                    return $this->complete($row, $status['file'] ?? []);
-                }
-
-                $offset = $status['next'];
-            } catch (UploadSessionExpired) {
+                $offset = $target->resumeAt($state, $total);
+            } catch (UploadRestart $e) {
+                $target->abort($state);
                 $this->update($row['id'], ['upload_session' => '', 'upload_offset' => 0]);
+                Log::warning($e->getMessage());
 
                 return false;
             }
+
+            if ($offset < 0) {
+                return $this->complete($row, $state);
+            }
         }
 
-        $handle = fopen($path, 'rb');
+        $chunkSize = $target->chunkSize(max(1, min(64, Config::int('chunk_mb', 8))) * 1048576);
+        $handle    = fopen($path, 'rb');
 
         if (!$handle) {
             throw new \RuntimeException('Kann die Datei zum Hochladen nicht öffnen: ' . basename($path));
@@ -256,20 +269,21 @@ final class Uploader
                 }
 
                 try {
-                    $result = $drive->uploadChunk($session, $data, $offset, $total);
-                } catch (UploadSessionExpired $e) {
+                    $done = $target->put($state, $data, $offset, $total);
+                } catch (UploadRestart $e) {
+                    $target->abort($state);
                     $this->update($row['id'], ['upload_session' => '', 'upload_offset' => 0]);
                     Log::warning($e->getMessage());
 
                     return false;
                 }
 
-                if ($result['done']) {
-                    return $this->complete($row, $result['file'] ?? []);
+                if ($done) {
+                    return $this->complete($row, $state);
                 }
 
-                $offset = $result['next'];
-                $this->update($row['id'], ['upload_offset' => $offset, 'attempts' => 0, 'error' => '']);
+                $offset += \strlen($data);
+                $this->update($row['id'], ['upload_session' => json_encode($state), 'upload_offset' => $offset, 'attempts' => 0, 'error' => '']);
             }
         } finally {
             fclose($handle);
@@ -278,19 +292,19 @@ final class Uploader
         return false;
     }
 
-    private function complete(array $row, array $file): bool
+    private function complete(array $row, array $state): bool
     {
         $this->cleanupTmp($row);
         $this->update($row['id'], [
             'status'         => 'fertig',
-            'drive_file_id'  => (string) ($file['id'] ?? ''),
+            'drive_file_id'  => mb_substr((string) ($state['file'] ?? $state['target'] ?? ''), 0, 128),
             'upload_session' => '',
             'job'            => '',
             'error'          => '',
             'uploaded'       => Factory::getDate()->toSql(),
         ]);
 
-        Log::info('In Google Drive gesichert: ' . $row['remote_name']);
+        Log::info('In ' . $this->target->label() . ' gesichert: ' . $row['remote_name']);
         State::set('upload.last', ['zeit' => gmdate('c'), 'datei' => $row['remote_name']]);
 
         return true;
@@ -326,39 +340,39 @@ final class Uploader
 
     /* ------------------------------------------------------------------ retention */
 
-    /** Keeps the newest N backups of this site in Drive and deletes older ones (only this site's files). */
+    /** Keeps the newest N backups of this site in the target and deletes older ones (only this site's files). */
     public function applyRetention(): void
     {
         $keep  = max(1, Config::int('keep_count', 5));
-        $files = $this->drive()->listSiteBackups();
-        $groups = [];
-
-        foreach ($files as $file) {
-            $ref = $file['appProperties']['backup'] ?? '';
-
-            if ($ref === '' || ($file['appProperties']['site'] ?? '') !== Config::siteName()) {
-                continue;
-            }
-
-            $groups[$ref]['time']    = $file['appProperties']['backup_time'] ?? $file['createdTime'] ?? '';
-            $groups[$ref]['files'][] = $file;
-        }
-
-        uasort($groups, fn($a, $b) => strcmp($b['time'], $a['time']));
-
         $index = 0;
 
-        foreach ($groups as $ref => $group) {
+        foreach ($this->target->listBackups() as $ref => $group) {
             if (++$index <= $keep) {
                 continue;
             }
 
             foreach ($group['files'] as $file) {
-                $this->drive()->deleteFile($file['id']);
+                $this->target->delete($file['id']);
             }
 
-            Log::info('Altes Backup in Google Drive gelöscht: ' . ($group['files'][0]['name'] ?? $ref));
+            Log::info('Altes Backup in ' . $this->target->label() . ' gelöscht: ' . ($group['files'][0]['name'] ?? $ref));
         }
+    }
+
+    /** Pending parts of another target (the setting was changed) are not uploaded any more. */
+    private function abandonOtherTargets(): void
+    {
+        $db  = State::db();
+        $key = $this->target->key();
+
+        $db->setQuery(
+            $db->createQuery()
+                ->update($db->quoteName(self::TABLE))
+                ->set($db->quoteName('status') . ' = ' . $db->quote('abgebrochen'))
+                ->whereIn($db->quoteName('status'), ['neu', 'verschluesseln', 'hochladen'], \Joomla\Database\ParameterType::STRING)
+                ->where($db->quoteName('target') . ' <> :key')
+                ->bind(':key', $key)
+        )->execute();
     }
 
     /* ------------------------------------------------------------------ status */
@@ -368,7 +382,7 @@ final class Uploader
         $db   = State::db();
         $rows = $db->setQuery(
             $db->createQuery()
-                ->select($db->quoteName(['remote_name', 'status', 'size', 'upload_offset', 'upload_size', 'error', 'uploaded', 'backup_ref']))
+                ->select($db->quoteName(['remote_name', 'status', 'size', 'upload_offset', 'upload_size', 'error', 'uploaded', 'backup_ref', 'target']))
                 ->from($db->quoteName(self::TABLE))
                 ->order($db->quoteName('id') . ' DESC'),
             0,
@@ -376,8 +390,13 @@ final class Uploader
         )->loadAssocList();
 
         $out = ['ausstehend' => [], 'fehler' => [], 'zuletzt_hochgeladen' => State::get('upload.last')];
+        $key = $this->target?->key();
 
         foreach ($rows as $row) {
+            if ($row['target'] !== $key) {
+                continue;
+            }
+
             if (\in_array($row['status'], ['neu', 'verschluesseln', 'hochladen'], true)) {
                 $percent = (int) $row['upload_size'] > 0 ? (int) floor(100 * (int) $row['upload_offset'] / (int) $row['upload_size']) : 0;
 
@@ -415,7 +434,7 @@ final class Uploader
 
     public function hasPending(): bool
     {
-        return $this->pendingRows() !== [];
+        return $this->target !== null && $this->target->ready() && $this->pendingRows() !== [];
     }
 
     /* ------------------------------------------------------------------ table helpers */
@@ -429,6 +448,7 @@ final class Uploader
                 ->select('*')
                 ->from($db->quoteName(self::TABLE))
                 ->whereIn($db->quoteName('status'), ['neu', 'verschluesseln', 'hochladen'], \Joomla\Database\ParameterType::STRING)
+                ->where($db->quoteName('target') . ' = ' . $db->quote($this->target?->key() ?? ''))
                 ->order($db->quoteName('id') . ' ASC')
         )->loadAssocList();
     }

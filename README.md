@@ -2,160 +2,152 @@
 
 Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten wie Claude steuern lässt.
 
-Version 1.0.0 · für Joomla 5.2 und 6 · PHP 8.2+
+Version 1.1.0 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 
 > **Stand:** Lokal auf Joomla 6.2.2 getestet, noch nicht im Dauerbetrieb auf echten Seiten. Das automatische *Erstellen* von Akeeba-Backups ist noch ungetestet (siehe „Hinweise und Grenzen“). Bitte zuerst auf einer Testseite ausprobieren. Rückmeldungen sind sehr willkommen.
 
-Seitenwart ist ein Joomla-Paket mit drei Aufgaben:
+## Was Seitenwart macht
 
-1. **Backups nach Google Drive:** Fertige Akeeba-Backups werden verschlüsselt in einen Drive-Ordner kopiert, mit einem Unterordner pro Seite. Alte Kopien werden automatisch gelöscht.
-2. **Status:** Jede Seite schreibt eine Datei `status.json` in ihren Drive-Ordner. Darin stehen Joomla- und PHP-Version, offene Updates, die letzten Backups und eventuelle Fehler.
-3. **Aufträge:** In die Datei `auftrag.json` im selben Ordner trägt Claude Aufträge ein, z. B. „Updates einspielen“. Die Seite führt sie aus und meldet das Ergebnis in `status.json`.
+| Funktion | Braucht | Was passiert |
+|---|---|---|
+| **Status** | nichts | Nach jedem Durchgang schreibt Seitenwart Joomla- und PHP-Version, offene Updates, Backups und Fehler in den Beitrag „Seitenwart – Status“. |
+| **Update-Prüfung** | nichts | Fragt die Update-Server aller Erweiterungen (wie System → Update → Erweiterungen) und meldet, was von welcher auf welche Version aktualisiert werden kann. |
+| **Aufträge** | nichts | Im Beitrag „Seitenwart – Aufträge“ stehen Aufträge, z. B. „Updates einspielen“. Seitenwart führt sie aus und meldet das Ergebnis im Status. |
+| **Updates einspielen** | Freigabe in den Einstellungen | Erst Backup, dann die Erweiterungs-Updates, danach Prüfung der Startseite. |
+| **Backups** | optional: Akeeba Backup oder ein anderes Backup-Programm | Mit Akeeba kann Seitenwart Backups selbst starten. Bei anderen Programmen findet es deren Archive in einem Ordner. |
+| **Ablage** | optional: Google Drive oder Nextcloud/WebDAV | Kopiert fertige Backups verschlüsselt in die Ablage, ein Unterordner pro Seite, alte Kopien werden aufgeräumt. |
 
-So sieht das in Drive aus:
+Status, Update-Prüfung, Aufträge und Updates funktionieren also auf jeder Joomla-Seite, auch ganz ohne Cloud-Speicher und ohne Backup-Programm.
 
+### So steuert ein KI-Assistent die Seite
+
+Seitenwart braucht keine eigene Schnittstelle. Die beiden Beiträge sind normale, unveröffentlichte Joomla-Beiträge. Jeder Zugang, der Beiträge lesen und schreiben kann, reicht aus, zum Beispiel ein MCP-Server für Joomla, über den Claude mit der Seite verbunden ist:
+
+1. **Auftrag eintragen:** Der Assistent schreibt in den Beitrag „Seitenwart – Aufträge“, z. B.
+   ```json
+   {"auftraege": [{"id": "2026-12-15-1", "aktion": "updates_einspielen", "backup_vorher": true}]}
+   ```
+2. **Sofort starten:** Wird dieser Beitrag im Frontend aufgerufen, läuft Seitenwart sofort. Das funktioniert auch, wenn er unveröffentlicht ist und die Seite im Wartungsmodus steht (die Seite antwortet trotzdem mit 404 bzw. der Wartungsseite). Bei MCP-Servern geht das z. B. mit einem Werkzeug wie `get_rendered_page`.
+3. **Ergebnis lesen:** Im Beitrag „Seitenwart – Status“ steht oben eine kurze Zusammenfassung und darunter alles als JSON.
+
+So kann man mit einer Frage wie „Wie ist der Stand meiner Seiten?“ oder „Spiel überall die Updates ein“ mehrere Seiten auf einmal warten, ohne sich einzuloggen.
+
+Sicherheitsregeln:
+- Aufträge zählen nur, wenn **ein Super User den Beitrag zuletzt gespeichert hat**.
+- Seitenwart führt nur die fünf Aktionen aus der Tabelle unten aus, keine beliebigen Befehle.
+- „Updates einspielen“ geht nur, wenn es in den Einstellungen freigegeben ist.
+- Schlägt das Backup vor einem Update fehl, werden **keine** Updates eingespielt.
+- **Joomla selbst** (z. B. 6.2 → 6.3) wird nie automatisch aktualisiert, nur gemeldet.
+- In der Ablage löscht jede Seite nur ihre eigenen alten Backups.
+
+### Aufträge
+
+| Aktion | Was passiert |
+|---|---|
+| `status_aktualisieren` | Status sofort neu schreiben |
+| `updates_suchen` | Alle Update-Server sofort fragen (sonst alle 12 Stunden) |
+| `backup_erstellen` | Backup erstellen (nur mit Akeeba Backup), danach in die Ablage kopieren |
+| `backups_hochladen` | Fehlgeschlagene Uploads neu versuchen |
+| `updates_einspielen` | Erweiterungs-Updates einspielen. Optional `"nur": ["Name oder Element"]` und `"backup_vorher": true/false` |
+
+Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und ändert den Auftrags-Beitrag nie selbst. Erledigte Einträge darf man stehen lassen oder löschen. Lange Aufträge (Backup, mehrere Updates) laufen über mehrere Durchgänge; der Fortschritt steht im Status unter `wartung.laufender_auftrag`.
+
+---
+
+## 1. Installieren
+
+1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.1.0.zip` hochladen (aus den [Releases](https://github.com/wrfleischer/seitenwart-joomla/releases) oder selbst gebaut mit `./build.sh`).
+   Das installiert die Bibliothek, „System - Seitenwart“ und „Aufgabe - Seitenwart“ und schaltet beide Plugins ein. Ein Update von 1.0 auf 1.1 geht einfach durch Drüberinstallieren.
+2. **System → Plugins → „System - Seitenwart“** öffnen. Beim ersten Öffnen legt Seitenwart die beiden Beiträge an. Ihre IDs stehen oben im Reiter „Allgemein“.
+3. **System → Geplante Aufgaben → Neu → „Seitenwart: Wartung“**, alle 15 Minuten.
+   Ohne Cron-Job: Unter **Geplante Aufgaben → Optionen** den **Lazy Scheduler** eingeschaltet lassen, dann stoßen die Besucher die Aufgaben im Hintergrund an. Auf Seiten im Wartungsmodus kommen keine Besucher; dort läuft Seitenwart über den Aufruf des Auftrags-Beitrags.
+
+## 2. Einstellungen
+
+### Reiter „Allgemein“
+- **Aufträge annehmen:** Ja.
+- **Updates per Auftrag erlauben:** erst einschalten, wenn Updates über Aufträge eingespielt werden sollen.
+- **Name dieser Seite:** leer = Domain. Erscheint im Status und in den Dateinamen der Backup-Kopien.
+
+### Reiter „Backups“
+- **Backup-Programm:**
+  - *Automatisch:* Akeeba Backup, wenn es installiert ist, sonst keins.
+  - *Akeeba Backup* (Core reicht): Seitenwart findet die Backups und kann vor Updates selbst eins starten. Für regelmäßige Backups zusätzlich die Aufgabe **„Seitenwart: Akeeba-Backup erstellen“** anlegen, z. B. täglich um 3 Uhr.
+  - *Anderes Programm:* Seitenwart findet die Archive (`.jpa`, `.jps`, `.zip`, auch mehrteilig) im **Backup-Ordner**, kann aber selbst keine Backups starten. Vor Updates muss dann ein Backup vorhanden sein, das jünger ist als die eingestellte Stundenzahl (Standard 24).
+  - *Keins:* keine Backups. Updates nur mit `"backup_vorher": false`.
+- **Vor Updates immer Backup:** Ja (empfohlen).
+
+### Reiter „Ablage“ (optional)
+- **Backups zusätzlich kopieren nach:** *Keine Ablage*, *Google Drive* oder *Nextcloud / WebDAV*.
+- **Passwort für die Verschlüsselung:** setzen und **gut aufbewahren**. Ohne dieses Passwort lässt sich kein Backup aus der Ablage wiederherstellen.
+- **Aufbewahren:** so viele neueste Backups dieser Seite bleiben in der Ablage.
+
+So sieht die Ablage aus:
 ```
 Website-Backups/
 ├── meine-seite.de/
-│   ├── status.json
-│   ├── auftrag.json
 │   ├── meine-seite.de_2026-12-15_0300.jpa.enc
 │   └── …
 └── andere-seite.de/
     └── …
 ```
 
----
+#### Nextcloud / WebDAV
+- **WebDAV-Adresse:** bei Nextcloud `https://cloud.example.de/remote.php/dav/files/BENUTZER/` (steht in Nextcloud unter Dateien → Einstellungen → WebDAV). Bei anderen WebDAV-Speichern die Adresse des Ordners.
+- **Benutzername** und **Passwort**, bei Nextcloud am besten ein eigenes App-Passwort (Einstellungen → Sicherheit).
+- **Hochladen:** *Automatisch* erkennt Nextcloud an der Adresse. Nextcloud lädt große Dateien in Stücken über mehrere Durchgänge. Einfaches WebDAV schickt jede Datei in einem Stück und braucht bei großen Backups genug PHP-Laufzeit.
+- Speichern, dann **Verbindung testen**.
 
-## 1. Google einmal einrichten (gilt für alle Seiten)
-
-Das machst du nur einmal. Alle Seiten nutzen danach denselben Google-Zugang.
-
-1. <https://console.cloud.google.com> öffnen, mit deinem Google-Konto anmelden.
-2. Oben ein **neues Projekt** anlegen, z. B. „Seitenwart“.
-3. **APIs & Dienste → Bibliothek** → „Google Drive API“ suchen → **Aktivieren**.
-4. **Google Auth Platform** (früher „OAuth-Zustimmungsbildschirm“) öffnen:
-   - App-Name „Seitenwart“, deine E-Mail-Adresse eintragen.
-   - Zielgruppe: **Extern**.
-   - Unter **Branding** zusätzlich eintragen: die Startseite deiner Website, den Link zu deiner Datenschutzerklärung und unter „Autorisierte Domains“ deine Domain. Ohne diese Angaben lässt Google das Veröffentlichen oft nicht zu.
-   - Danach unter **Zielgruppe** auf **App veröffentlichen** klicken (Status „In Produktion“).
-     Wichtig: Im Status „Test“ läuft die Verbindung nach 7 Tagen ab. Seitenwart braucht nur das Recht „Dateien, die diese App angelegt hat“ (`drive.file`). Dieses Recht stuft Google als unkritisch ein, eine aufwendige Prüfung ist nicht nötig.
-     Ist „App veröffentlichen“ trotzdem ausgegraut, geht es vorerst auch im Status „Test“: Dann dich selbst unter „Testnutzer“ eintragen und die Verbindung alle 7 Tage neu herstellen. Ist die Verbindung abgelaufen, wird `status.json` nicht mehr aktualisiert. Claude sieht das am Datum und sagt es dir, und in den Seitenwart-Einstellungen steht beim letzten Durchgang die Fehlermeldung.
-5. **Clients → Client erstellen**:
-   - Anwendungstyp: **Webanwendung**, Name „Seitenwart“.
-   - Unter **Autorisierte Weiterleitungs-URIs** pro Seite eine Zeile eintragen. Die genaue Adresse steht in den Seitenwart-Einstellungen jeder Seite. Sie sieht so aus:
-     `https://www.deine-seite.de/administrator/index.php?option=com_ajax&group=system&plugin=seitenwart&format=raw&action=callback`
-   - **Erstellen** → **Client-ID** und **Clientschlüssel** notieren (am besten im Passwortmanager).
-
-Kommt später eine neue Seite dazu, trägst du nur ihre Weiterleitungs-URI beim selben Client nach.
+#### Google Drive (einmal einrichten, gilt für alle Seiten)
+1. <https://console.cloud.google.com> öffnen, ein **neues Projekt** anlegen, z. B. „Seitenwart“.
+2. **APIs & Dienste → Bibliothek** → „Google Drive API“ → **Aktivieren**.
+3. **Google Auth Platform** öffnen: App-Name „Seitenwart“, deine E-Mail, Zielgruppe **Extern**. Unter **Branding** die Startseite deiner Website, den Link zur Datenschutzerklärung und deine Domain eintragen. Dann unter **Zielgruppe** auf **App veröffentlichen**.
+   Im Status „Test“ läuft die Verbindung nach 7 Tagen ab. Seitenwart braucht nur das Recht `drive.file` (nur selbst angelegte Dateien), das Google als unkritisch einstuft. Ist „App veröffentlichen“ ausgegraut, geht es vorerst auch im Status „Test“ mit dir als Testnutzer; dann alle 7 Tage neu verbinden.
+4. **Clients → Client erstellen:** Typ **Webanwendung**. Unter **Autorisierte Weiterleitungs-URIs** pro Seite die Adresse eintragen, die in den Seitenwart-Einstellungen angezeigt wird:
+   `https://www.deine-seite.de/administrator/index.php?option=com_ajax&group=system&plugin=seitenwart&format=raw&action=callback`
+5. **Client-ID** und **Clientschlüssel** in Seitenwart eintragen, speichern, **Mit Google Drive verbinden**.
 
 ---
 
-## 2. Auf einer Seite installieren
+## 3. Backup aus der Ablage wiederherstellen
 
-1. Joomla-Backend → **System → Installieren → Erweiterungen** → das Paket hochladen (aus den [Releases](https://github.com/wrfleischer/seitenwart-joomla/releases), sobald verfügbar, oder selbst gebaut mit `./build.sh`, siehe unten).
-   Damit werden die Bibliothek, „System - Seitenwart“ und „Aufgabe - Seitenwart“ installiert und eingeschaltet.
-2. **System → Plugins → „System - Seitenwart“** öffnen.
-
-### Reiter „Google Drive“
-- Die **Weiterleitungs-URI** oben kopieren und in der Google Cloud Console eintragen (siehe Schritt 1.5).
-- **Client-ID** und **Clientschlüssel** eintragen → **Speichern**.
-- Auf **Mit Google Drive verbinden** klicken → bei Google anmelden → erlauben.
-  Danach steht dort „Mit Google Drive verbunden“, und in Drive gibt es den Ordner `Website-Backups/<deine-seite>`.
-- *Name dieser Seite:* leer lassen (dann wird die Domain verwendet).
-
-### Reiter „Backups“
-- **Passwort für die Verschlüsselung** setzen und **gut aufbewahren**. Ohne dieses Passwort lässt sich kein Backup aus Drive wiederherstellen. Am einfachsten nimmst du für alle Seiten dasselbe Passwort.
-- *Backups in Drive aufbewahren:* z. B. 5.
-- *Backup-Ordner:* leer = Standardordner von Akeeba.
-
-### Reiter „Wartung“
-- *Aufträge aus Drive annehmen:* Ja.
-- *Updates per Auftrag erlauben:* erst einschalten, wenn du willst, dass Claude Updates einspielen darf. Auf der Testseite gleich einschalten.
-- *Vor Updates immer Backup:* Ja.
-
-### Reiter „Auslöser“
-- Einen **eigenen Beitrag** anlegen, z. B. „Seitenwart“. Er darf unveröffentlicht bleiben. Seine **ID** hier eintragen.
-  Damit kann Claude Seitenwart sofort laufen lassen (über die Joomla-Verbindung, die es schon gibt), statt auf den nächsten Durchgang zu warten.
-
-3. **System → Geplante Aufgaben → Neu**:
-   - **„Seitenwart: Wartung“**, alle **15 Minuten**.
-   - **„Seitenwart: Akeeba-Backup erstellen“**, z. B. **täglich um 3 Uhr** (siehe Hinweis unten).
-4. **System → Geplante Aufgaben → Optionen**: **Lazy Scheduler** einschalten (Standard). Gibt es bei deinem Hoster keine Cron-Jobs, starten dann die Besucher der Seite die Aufgaben im Hintergrund.
-
-Fertig. Nach dem ersten Durchgang liegen `status.json` und `auftrag.json` im Drive-Ordner der Seite.
-
----
-
-## 3. So arbeitest du mit Claude (oder einem anderen KI-Assistenten)
-
-Sag einfach zum Beispiel:
-- „Wie ist der Stand meiner Seiten?“ → Claude stößt jede Seite an (über eine Joomla-MCP-Verbindung, z. B. „MCP Server for Joomla“, und Google Drive), liest die `status.json`-Dateien und zeigt dir eine Übersicht.
-- „Spiel überall die Updates ein.“ → Claude trägt in jede `auftrag.json` einen Auftrag ein. Die Seite macht zuerst ein Backup, spielt dann die Updates ein, prüft die Startseite und meldet das Ergebnis.
-- „Mach auf meine-seite.de ein Backup.“
-
-Mögliche Aufträge (`aktion`):
-
-| Aktion | Was passiert |
-|---|---|
-| `status_aktualisieren` | Status sofort neu schreiben |
-| `updates_suchen` | Alle Update-Server sofort fragen |
-| `backup_erstellen` | Akeeba-Backup erstellen, danach automatisch nach Drive |
-| `backups_hochladen` | Fehlgeschlagene Uploads neu versuchen |
-| `updates_einspielen` | Erweiterungs-Updates einspielen. Optional `"nur": ["Name oder Element"]`, `"backup_vorher": true/false` |
-
-**Joomla selbst** (z. B. 6.2 → 6.3) wird nie automatisch aktualisiert. Das meldet Seitenwart nur. Das Update machst du im Backend unter System → Joomla aktualisieren.
-
-Sicherheitsregeln:
-- Schlägt das Backup vor einem Update fehl, werden **keine** Updates eingespielt.
-- Nach den Updates lädt Seitenwart die Startseite und meldet, ob sie noch funktioniert.
-- Seitenwart führt nur die Aktionen aus der Tabelle aus, keine beliebigen Befehle.
-- Jede Seite löscht in Drive nur ihre eigenen alten Backups.
-
----
-
-## 4. Backup aus Drive wiederherstellen
-
-1. Die `.enc`-Dateien des gewünschten Backups aus Drive herunterladen. Bei großen Backups sind es mehrere Teile (`.j01.enc`, `.j02.enc`, …, `.jpa.enc`), dann alle Teile.
-2. Entschlüsseln, am PC mit Python:
+1. Die Dateien des gewünschten Backups herunterladen. Mehrteilige Backups bestehen aus mehreren Dateien (`.j01.enc`, `.j02.enc`, …, `.jpa.enc`), dann alle.
+2. Entschlüsseln (nur bei `.enc`-Dateien), am PC mit Python:
    ```
    pip install pynacl
-   python seitenwart_entschluesseln.py C:\Pfad\zum\Ordner
+   python seitenwart_entschluesseln.py ORDNER
    ```
-   Oder auf dem Server per SSH mit PHP:
+   oder auf dem Server per SSH mit PHP:
    ```
    php seitenwart-entschluesseln.php datei.jpa.enc
    ```
-   Beide Programme fragen nach dem Passwort und prüfen, ob die Datei vollständig und unverändert ist.
-3. Die entschlüsselten `.jpa`-Dateien wie gewohnt mit **Akeeba Kickstart** wiederherstellen.
-
-Beide Programme liegen im Ordner [`tools`](tools).
+   Beide Programme liegen im Ordner `tools`, fragen nach dem Passwort und prüfen, ob die Datei vollständig und unverändert ist.
+3. Wie gewohnt wiederherstellen, bei Akeeba-Archiven mit **Akeeba Kickstart**.
 
 ---
 
-## 5. Hinweise und Grenzen
+## 4. Hinweise und Grenzen
 
-- **Backup automatisch erstellen** nutzt intern Akeeba Backup. Das konnte ohne den Quellcode von Akeeba nicht vorab getestet werden und muss auf einer Testseite geprüft werden. Klappt es nicht, steht in `status.json` eine klare Meldung, und Updates mit „Backup vorher“ werden dann abgelehnt. Das Hochladen fertiger Backups (auch von Hand in Akeeba erstellter) funktioniert unabhängig davon.
-- **Platz auf dem Webspace:** Beim Verschlüsseln entsteht kurz eine Kopie des Backups im `tmp`-Ordner. Sie wird nach dem Hochladen gelöscht.
-- **Google Drive kostenlos:** 15 GB. Die Aufbewahrungszahl so wählen, dass es passt.
-- **Datenschutz:** Die Backups enthalten personenbezogene Daten. Sie sind verschlüsselt, Google sieht nur unlesbare Dateien. Ob das ohne Auftragsverarbeitungsvertrag rechtlich reicht, ist im Einzelfall zu prüfen.
-- **Protokoll:** `administrator/logs/seitenwart.php` auf jeder Seite.
-- **Ein verseuchtes Backup bleibt verseucht.** Die Kopie in Drive schützt vor Datenverlust, aber nicht vor einer Hintertür, die schon im Backup steckt.
+- **Akeeba-Backup automatisch erstellen** nutzt intern das Backup-Modell von Akeeba Backup 9/10 und ist noch ungetestet. Klappt es nicht, steht im Status eine klare Meldung, und Updates mit „Backup vorher“ werden abgelehnt. Das Finden und Kopieren fertiger Backups ist davon unabhängig.
+- **Platz auf dem Webspace:** Beim Verschlüsseln entsteht kurz eine Kopie des Backups im `tmp`-Ordner; sie wird nach dem Hochladen gelöscht.
+- **Datenschutz:** Backups enthalten personenbezogene Daten. Mit Verschlüsselung sieht der Speicheranbieter nur unlesbare Dateien. Ob das ohne Auftragsverarbeitungsvertrag reicht, muss jeder selbst prüfen; eine eigene Nextcloud vermeidet die Frage.
+- **Protokoll:** `administrator/logs/seitenwart.php`.
+- **Ein verseuchtes Backup bleibt verseucht.** Die Kopie in der Ablage schützt vor Datenverlust, nicht vor einer Hintertür, die schon im Backup steckt.
 
----
+## Technik
 
-## Paket bauen
+- Bibliothek `lib_seitenwart` (Namespace `Rfleischer\Seitenwart`), Plugins „System - Seitenwart“ (Einstellungen, Google-Anmeldung, Sofort-Lauf) und „Aufgabe - Seitenwart“ (Aufgaben für den Joomla-Aufgabenplaner).
+- Verschlüsselung mit libsodium (XChaCha20-Poly1305 secretstream, Schlüssel aus dem Passwort über Argon2id), Format `SEITENWART-ENC1`. Verschlüsseln und Hochladen lassen sich unterbrechen und laufen beim nächsten Durchgang weiter.
+- Updates werden mit Joomlas eigenem Installer eingespielt (dieselbe Funktion wie System → Update → Erweiterungen).
+- Ablagen sind austauschbar (`Storage\Target`); Google Drive über die Drive-API v3 mit Resumable Upload, Nextcloud über Chunked Upload v2, sonst WebDAV-PUT.
 
-```bash
+## Selbst bauen
+
+```
 ./build.sh
 ```
+erzeugt `dist/pkg_seitenwart_<version>.zip`.
 
-Erzeugt `dist/pkg_seitenwart_<version>.zip`. Benötigt `bash` und `zip`.
+## Änderungen
 
-## Mitmachen
-
-Fehler, Fragen und Ideen gern als [Issue](https://github.com/wrfleischer/seitenwart-joomla/issues), besonders Erfahrungen mit Akeeba und verschiedenen Hostern. Pull Requests sind willkommen: Repository forken, Änderung in einem eigenen Branch machen, Pull Request öffnen. Bitte niemals Client-Schlüssel, Passwörter oder Backup-Dateien in Code, Issues oder Screenshots veröffentlichen.
-
-## Lizenz
-
-GNU General Public License Version 2 oder später, siehe [LICENSE](LICENSE). © 2026 Ralf Fleischer
+Siehe [CHANGELOG.md](CHANGELOG.md).

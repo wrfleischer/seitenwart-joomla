@@ -8,3 +8,5 @@ pkg/packages/
 Thumbs.db
 .vscode/
 .idea/
+__pycache__/
+*.pyc

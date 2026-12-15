@@ -14,8 +14,10 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
 use Joomla\Event\SubscriberInterface;
+use Rfleischer\Seitenwart\Channel\ArticleChannel;
 use Rfleischer\Seitenwart\Config;
 use Rfleischer\Seitenwart\Drive\GoogleDrive;
+use Rfleischer\Seitenwart\Storage\WebdavTarget;
 use Rfleischer\Seitenwart\Log;
 use Rfleischer\Seitenwart\State;
 use Rfleischer\Seitenwart\Worker;
@@ -40,8 +42,9 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
     /* ------------------------------------------------------------------ trigger article */
 
     /**
-     * When the trigger article is requested (also when it is unpublished, the check happens before
-     * Joomla answers with 404), Seitenwart runs once. Claude uses this to get a fresh status.
+     * When the orders article (or the optional extra trigger article) is requested in the front end,
+     * Seitenwart runs once – also when the article is unpublished or the site is offline, because
+     * this check happens before Joomla answers with 404 or the offline page.
      */
     public function onAfterRoute(): void
     {
@@ -51,20 +54,23 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        $articleId = (int) $this->params->get('trigger_article_id', 0);
-        $input     = $app->getInput();
+        $input = $app->getInput();
 
-        if (
-            $articleId <= 0
-            || $input->getCmd('option') !== 'com_content'
-            || $input->getCmd('view') !== 'article'
-            || $input->getInt('id') !== $articleId
-        ) {
+        if ($input->getCmd('option') !== 'com_content' || $input->getCmd('view') !== 'article' || $input->getInt('id') <= 0) {
             return;
         }
 
         try {
             if (!Worker::ready()) {
+                return;
+            }
+
+            $triggers = array_filter([
+                (int) State::get('article.' . ArticleChannel::ORDERS, 0),
+                (int) $this->params->get('trigger_article_id', 0),
+            ]);
+
+            if (!\in_array($input->getInt('id'), $triggers, true)) {
                 return;
             }
 
@@ -148,6 +154,11 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
                     (new GoogleDrive())->disconnect();
                     Log::info('Verbindung zu Google Drive getrennt.');
                     $app->enqueueMessage(Text::_('PLG_SYSTEM_SEITENWART_MSG_DISCONNECTED'), 'success');
+                    break;
+
+                case 'testwebdav':
+                    $this->checkToken();
+                    $app->enqueueMessage((new WebdavTarget())->test(), 'success');
                     break;
 
                 case 'run':

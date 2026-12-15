@@ -18,7 +18,7 @@ use Joomla\Registry\Registry;
  */
 final class Config
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
 
     private static ?Registry $params = null;
 
@@ -61,7 +61,7 @@ final class Config
         return (int) self::get($key, $default);
     }
 
-    /** Name used for the Drive sub folder and in every file name, e.g. "example.com". */
+    /** Name used for the Drive sub folder and in every file name, e.g. "us-cars-koserow.de". */
     public static function siteName(): string
     {
         $name = trim((string) self::get('site_name', ''));
