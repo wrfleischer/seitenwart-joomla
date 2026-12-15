@@ -56,6 +56,19 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
 
         $input = $app->getInput();
 
+        // First front-end request after installing: create the two articles, so that the orders
+        // article exists (and can trigger runs) without anybody opening the settings.
+        try {
+            if (Worker::ready() && !State::get('article.' . ArticleChannel::ORDERS)) {
+                ArticleChannel::ids();
+            }
+        } catch (\Throwable $e) {
+            try {
+                Log::error('Beiträge anlegen: ' . $e->getMessage());
+            } catch (\Throwable) {
+            }
+        }
+
         if ($input->getCmd('option') !== 'com_content' || $input->getCmd('view') !== 'article' || $input->getInt('id') <= 0) {
             return;
         }

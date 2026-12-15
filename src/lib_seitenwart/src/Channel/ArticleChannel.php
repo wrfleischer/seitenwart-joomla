@@ -64,6 +64,8 @@ final class ArticleChannel
             )->loadResult();
 
             if ($state !== null && (int) $state !== -2) {
+                self::ensureWorkflow($stored);
+
                 return $stored;
             }
         }
@@ -78,6 +80,7 @@ final class ArticleChannel
         )->loadResult();
 
         $id = $found ?: self::create($which);
+        self::ensureWorkflow($id);
         State::set('article.' . $which, $id);
 
         return $id;
@@ -113,6 +116,56 @@ final class ArticleChannel
         Log::info('Beitrag "' . self::TITLES[$which] . '" angelegt (ID ' . $table->id . ').');
 
         return (int) $table->id;
+    }
+
+    /**
+     * Joomla lists (backend article manager, Web Services API) only show articles that belong to a
+     * workflow stage. Articles stored through the table alone have none, so add the default stage.
+     */
+    private static function ensureWorkflow(int $id): void
+    {
+        static $checked = [];
+
+        if (isset($checked[$id])) {
+            return;
+        }
+
+        $checked[$id] = true;
+
+        try {
+            $db     = State::db();
+            $prefix = $db->getPrefix();
+
+            if (!\in_array($prefix . 'workflow_associations', $db->getTableList(), true)) {
+                return;
+            }
+
+            $exists = (int) $db->setQuery(
+                $db->createQuery()->select('COUNT(*)')->from('#__workflow_associations')
+                    ->where('item_id = :id')->where($db->quoteName('extension') . ' = ' . $db->quote('com_content.article'))
+                    ->bind(':id', $id, ParameterType::INTEGER)
+            )->loadResult();
+
+            if ($exists) {
+                return;
+            }
+
+            $stage = (int) $db->setQuery(
+                $db->createQuery()->select('s.id')
+                    ->from($db->quoteName('#__workflow_stages', 's'))
+                    ->join('INNER', $db->quoteName('#__workflows', 'w'), 'w.id = s.workflow_id')
+                    ->where('w.' . $db->quoteName('default') . ' = 1')
+                    ->where('w.' . $db->quoteName('extension') . ' = ' . $db->quote('com_content.article'))
+                    ->where('s.' . $db->quoteName('default') . ' = 1'),
+                0,
+                1
+            )->loadResult() ?: 1;
+
+            $row = (object) ['item_id' => $id, 'stage_id' => $stage, 'extension' => 'com_content.article'];
+            $db->insertObject('#__workflow_associations', $row);
+        } catch (\Throwable $e) {
+            Log::warning('Workflow-Zuordnung für Beitrag ' . $id . ' fehlgeschlagen: ' . $e->getMessage());
+        }
     }
 
     private static function categoryId(): int

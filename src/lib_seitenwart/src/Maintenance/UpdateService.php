@@ -248,6 +248,11 @@ final class UpdateService
             }
         }
 
+        // In maintenance mode Joomla answers every visitor with 503 and the offline page: that is expected.
+        if ($code === 503 && Factory::getApplication()->get('offline')) {
+            return ['ok' => true, 'http' => $code, 'hinweis' => 'Seite ist im Wartungsmodus, die Wartungsseite lädt normal (HTTP 503).'];
+        }
+
         if ($code >= 500) {
             return ['ok' => false, 'http' => $code, 'hinweis' => 'Die Startseite antwortet mit Fehler ' . $code . '.'];
         }

@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.1.2 – 2026-12-15
+- Die beiden Seitenwart-Beiträge werden beim ersten Seitenaufruf im Frontend automatisch angelegt; das Öffnen der Einstellungen ist nicht mehr nötig.
+- Die Beiträge bekommen die Standard-Workflow-Stufe und erscheinen dadurch in der Beitragsliste und in der Web-Services-API (vorher unsichtbar). Bestehende Beiträge werden beim nächsten Durchgang nachgetragen.
+- Prüfung nach Updates: Im Wartungsmodus gilt die Antwort 503 (Wartungsseite) nicht mehr als Fehler.
+- Im Einsatz auf sechs Seiten getestet: Akeeba-Backup per Auftrag (bis 1,7 GB), Updates per Auftrag mit Backup vorher.
+
 ## 1.1.1 – 2026-12-15
 - Nach dem Schreiben des Status wird der Antwort-Cache von „MCP Server for Joomla“ geleert, damit ein KI-Assistent sofort den neuen Status liest (vorher bis zu 60 Sekunden alter Stand).
 - Beschriftung „Aufträge aus Drive annehmen“ → „Aufträge annehmen“.
