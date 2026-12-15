@@ -92,7 +92,7 @@ Fertig. Nach dem ersten Durchgang liegen `status.json` und `auftrag.json` im Dri
 Sag einfach zum Beispiel:
 - „Wie ist der Stand meiner Seiten?“ → Claude stößt jede Seite an (über eine Joomla-MCP-Verbindung, z. B. „MCP Server for Joomla“, und Google Drive), liest die `status.json`-Dateien und zeigt dir eine Übersicht.
 - „Spiel überall die Updates ein.“ → Claude trägt in jede `auftrag.json` einen Auftrag ein. Die Seite macht zuerst ein Backup, spielt dann die Updates ein, prüft die Startseite und meldet das Ergebnis.
-- „Mach auf us-cars ein Backup.“
+- „Mach auf meine-seite.de ein Backup.“
 
 Mögliche Aufträge (`aktion`):
 

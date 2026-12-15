@@ -61,7 +61,7 @@ final class Config
         return (int) self::get($key, $default);
     }
 
-    /** Name used for the Drive sub folder and in every file name, e.g. "us-cars-koserow.de". */
+    /** Name used for the Drive sub folder and in every file name, e.g. "example.com". */
     public static function siteName(): string
     {
         $name = trim((string) self::get('site_name', ''));
