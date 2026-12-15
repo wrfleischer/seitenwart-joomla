@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="plugin" group="task" method="upgrade">
+	<name>plg_task_seitenwart</name>
+	<author>Ralf Fleischer</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2026 Ralf Fleischer</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<version>1.0.0</version>
+	<description>PLG_TASK_SEITENWART_XML_DESCRIPTION</description>
+	<namespace path="src">Rfleischer\Plugin\Task\Seitenwart</namespace>
+	<files>
+		<folder plugin="seitenwart">services</folder>
+		<folder>src</folder>
+		<folder>forms</folder>
+		<folder>language</folder>
+	</files>
+	<languages folder="language">
+		<language tag="de-DE">de-DE/plg_task_seitenwart.ini</language>
+		<language tag="de-DE">de-DE/plg_task_seitenwart.sys.ini</language>
+		<language tag="en-GB">en-GB/plg_task_seitenwart.ini</language>
+		<language tag="en-GB">en-GB/plg_task_seitenwart.sys.ini</language>
+	</languages>
+</extension>

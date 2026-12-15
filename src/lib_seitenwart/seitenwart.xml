@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="library" method="upgrade">
+	<name>Seitenwart - Bibliothek</name>
+	<libraryname>seitenwart</libraryname>
+	<author>Ralf Fleischer</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2026 Ralf Fleischer</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<version>1.0.0</version>
+	<description>Gemeinsamer Code von Seitenwart (Google Drive, Verschlüsselung, Akeeba, Updates).</description>
+	<namespace path="src">Rfleischer\Seitenwart</namespace>
+	<files>
+		<folder>src</folder>
+	</files>
+</extension>

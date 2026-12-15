@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="package" method="upgrade">
+	<name>Seitenwart</name>
+	<packagename>seitenwart</packagename>
+	<author>Ralf Fleischer</author>
+	<creationDate>2026-12</creationDate>
+	<copyright>(C) 2026 Ralf Fleischer</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<version>1.0.0</version>
+	<description>Seitenwart: Akeeba-Backups verschlüsselt nach Google Drive, Status, Update-Prüfung und Updates per Auftrag. Einstellungen: System → Plugins → System - Seitenwart.</description>
+	<scriptfile>script.php</scriptfile>
+	<blockChildUninstall>true</blockChildUninstall>
+	<files folder="packages">
+		<file type="library" id="seitenwart">lib_seitenwart.zip</file>
+		<file type="plugin" id="seitenwart" group="system">plg_system_seitenwart.zip</file>
+		<file type="plugin" id="seitenwart" group="task">plg_task_seitenwart.zip</file>
+	</files>
+</extension>
