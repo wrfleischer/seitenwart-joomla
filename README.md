@@ -1,6 +1,6 @@
 # Seitenwart
 
-Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten wie Claude steuern lässt.
+Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten steuern lässt (z. B. Claude, ChatGPT, Gemini oder andere), ebenso von eigenen Skripten.
 
 Version 1.1.2 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 
@@ -21,7 +21,15 @@ Status, Update-Prüfung, Aufträge und Updates funktionieren also auf jeder Joom
 
 ### So steuert ein KI-Assistent die Seite
 
-Seitenwart braucht keine eigene Schnittstelle. Die beiden Beiträge sind normale, unveröffentlichte Joomla-Beiträge. Jeder Zugang, der Beiträge lesen und schreiben kann, reicht aus, zum Beispiel ein MCP-Server für Joomla, über den Claude mit der Seite verbunden ist:
+Seitenwart braucht keine eigene Schnittstelle. Die beiden Beiträge sind normale, unveröffentlichte Joomla-Beiträge. Jeder Zugang, der Beiträge lesen und schreiben kann, reicht aus. Seitenwart ist an keine bestimmte KI gebunden:
+
+- **KI-Assistenten mit MCP-Unterstützung** (z. B. Claude, ChatGPT, Gemini, Cursor, VS Code mit Copilot oder lokale Modelle über einen MCP-Client), verbunden über einen MCP-Server für Joomla.
+- **Alles, was die Joomla-Web-Services-API nutzen kann** (`/api/index.php/v1/content/articles` mit API-Token), z. B. ein eigenes Skript, n8n oder Make.
+- **Von Hand:** Auftrag im Backend in den Beitrag schreiben, speichern, Ergebnis im Status-Beitrag lesen.
+
+Im Einsatz getestet ist bisher die Steuerung mit Claude über „MCP Server for Joomla“. Andere Assistenten funktionieren auf demselben Weg, sofern sie Beiträge lesen, schreiben und eine Seite aufrufen können.
+
+Der Ablauf:
 
 1. **Auftrag eintragen:** Der Assistent schreibt in den Beitrag „Seitenwart – Aufträge“, z. B.
    ```json
