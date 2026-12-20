@@ -1,5 +1,8 @@
 # Änderungen
 
+## Unveröffentlicht (kommt mit der nächsten Version)
+- Meldung nach der Installation passt jetzt zu Version 1.1 (kein Hinweis mehr auf Google-Zugang als Pflicht). Bei einem Update erscheint nur noch „Seitenwart wurde aktualisiert“.
+
 ## 1.1.2 – 2026-12-15
 - Die beiden Seitenwart-Beiträge werden beim ersten Seitenaufruf im Frontend automatisch angelegt; das Öffnen der Einstellungen ist nicht mehr nötig.
 - Die Beiträge bekommen die Standard-Workflow-Stufe und erscheinen dadurch in der Beitragsliste und in der Web-Services-API (vorher unsichtbar). Bestehende Beiträge werden beim nächsten Durchgang nachgetragen.

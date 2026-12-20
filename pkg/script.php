@@ -82,11 +82,16 @@ return new class () implements InstallerScriptInterface {
                 ->where('type = ' . $db->quote('plugin'))->where('folder = ' . $db->quote('system'))->where('element = ' . $db->quote('seitenwart'))
         )->loadResult();
 
-        Factory::getApplication()->enqueueMessage(
-            'Seitenwart ist installiert. Nächste Schritte: <a href="index.php?option=com_plugins&task=plugin.edit&extension_id=' . $id . '">Einstellungen öffnen</a> '
-            . '(Google-Zugang eintragen, verbinden, Passwort für die Verschlüsselung setzen) und unter System → Geplante Aufgaben die Aufgabe „Seitenwart: Wartung“ anlegen.',
-            'message'
-        );
+        if ($type === 'update') {
+            Factory::getApplication()->enqueueMessage('Seitenwart wurde aktualisiert. Die Einstellungen bleiben erhalten, es ist nichts weiter zu tun.', 'message');
+        } else {
+            Factory::getApplication()->enqueueMessage(
+                'Seitenwart ist installiert. Nächste Schritte: <a href="index.php?option=com_plugins&task=plugin.edit&extension_id=' . $id . '">Einstellungen öffnen</a> '
+                . '(Backup-Programm wählen, optional Ablage wie Google Drive oder Nextcloud einrichten) und unter System → Geplante Aufgaben die Aufgabe „Seitenwart: Wartung“ anlegen. '
+                . 'Die Beiträge „Seitenwart – Status“ und „Seitenwart – Aufträge“ werden beim ersten Seitenaufruf automatisch angelegt.',
+                'message'
+            );
+        }
 
         return true;
     }
