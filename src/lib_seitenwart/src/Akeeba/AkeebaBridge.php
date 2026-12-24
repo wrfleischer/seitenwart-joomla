@@ -26,6 +26,12 @@ final class AkeebaBridge
 {
     public const TABLE = '#__akeebabackup_backups';
 
+    /**
+     * True once a backup ended (finished or failed) in this PHP process. Akeeba's engine keeps its settings
+     * and paths in memory, so the next backup must start in a fresh process.
+     */
+    private static bool $engineUsed = false;
+
     public static function installed(): bool
     {
         return ComponentHelper::isInstalled('com_akeebabackup') && self::tableExists();
@@ -251,6 +257,11 @@ final class AkeebaBridge
 
         $job = State::get('akeeba.job');
 
+        if (self::$engineUsed && !\is_array($job)) {
+            // Not an error: the caller simply tries again in the next run.
+            return ['done' => false, 'error' => '', 'progress' => 0, 'id' => 0];
+        }
+
         try {
             $model = self::backupModel();
 
@@ -282,7 +293,7 @@ final class AkeebaBridge
                 $result = $model->stepBackup();
             }
         } catch (\Throwable $e) {
-            State::delete('akeeba.job');
+            self::endJob();
 
             return [
                 'done'     => false,
@@ -293,25 +304,37 @@ final class AkeebaBridge
         }
 
         if (!empty($result['Error'])) {
-            State::delete('akeeba.job');
+            self::endJob();
 
             return ['done' => false, 'error' => 'Akeeba meldet: ' . strip_tags((string) $result['Error']), 'progress' => 0, 'id' => 0];
         }
 
         if (self::finished($result)) {
-            State::delete('akeeba.job');
+            self::endJob();
             $last = self::lastRecord();
 
             return ['done' => true, 'error' => '', 'progress' => 100, 'id' => (int) ($last['id'] ?? 0)];
         }
 
         if (time() - (int) ($job['started'] ?? time()) > 6 * 3600) {
-            State::delete('akeeba.job');
+            self::endJob();
 
             return ['done' => false, 'error' => 'Das Backup läuft seit über 6 Stunden und wurde abgebrochen.', 'progress' => 0, 'id' => 0];
         }
 
         return ['done' => false, 'error' => '', 'progress' => (int) ($result['Progress'] ?? 0), 'id' => 0];
+    }
+
+    private static function endJob(): void
+    {
+        State::delete('akeeba.job');
+        self::$engineUsed = true;
+    }
+
+    /** Errors about folders or temporary files of the engine; a fresh start often solves them. */
+    public static function isPathError(string $error): bool
+    {
+        return (bool) preg_match('/output directory|factory state|storage filename|akstorage/i', $error);
     }
 
     public static function backupRunning(): bool

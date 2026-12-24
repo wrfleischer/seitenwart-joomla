@@ -8,6 +8,7 @@
 
 namespace Rfleischer\Seitenwart\Maintenance;
 
+use Rfleischer\Seitenwart\Akeeba\AkeebaBridge;
 use Rfleischer\Seitenwart\Backup\BackupTool;
 use Rfleischer\Seitenwart\Backup\Uploader;
 use Rfleischer\Seitenwart\Channel\ArticleChannel;
@@ -209,6 +210,15 @@ final class Orders
 
                 $step = BackupTool::createStep('Seitenwart: ' . $job['aktion'] . ' ' . $job['id'], $deadline);
 
+                if ($step['error'] !== '' && empty($job['wiederholt']) && AkeebaBridge::isPathError($step['error'])) {
+                    // Start over once; AkeebaBridge begins the new backup in the next run (fresh PHP process).
+                    $job['wiederholt'] = true;
+                    unset($job['backup_fortschritt']);
+                    Log::warning('Backup für Auftrag ' . $job['id'] . ' wird einmal neu gestartet. ' . $step['error']);
+
+                    return $job;
+                }
+
                 if ($step['error'] !== '') {
                     $suffix = $job['aktion'] === 'backup_erstellen' ? '' : ' Updates wurden deshalb nicht eingespielt.';
 
@@ -337,6 +347,28 @@ final class Orders
         ], fn($v) => $v !== null);
 
         State::set('orders.results', \array_slice($results, -20));
+    }
+
+    /** Ends the running job without continuing it (after a move). Returns its order ID, or null. */
+    public static function dropJob(string $reason): ?string
+    {
+        $job = State::get('orders.job');
+
+        if (!\is_array($job)) {
+            return null;
+        }
+
+        State::delete('orders.job');
+
+        // The backup may have been taken before the order was noted as handled; it must not start again.
+        $id     = (string) ($job['id'] ?? '?');
+        $done   = State::get('orders.done', []);
+        $done[] = $id;
+        State::set('orders.done', \array_slice(array_values(array_unique($done)), -200));
+
+        (new self())->result($job, 'verworfen', $reason);
+
+        return $id;
     }
 
     public static function current(): ?array
