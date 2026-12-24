@@ -1,6 +1,9 @@
 # Änderungen
 
-## Unveröffentlicht (kommt mit der nächsten Version)
+## 1.1.3 – 2026-12-24
+- **Umzug wird erkannt:** Hat sich der Ordner oder die Datenbank der Seite geändert, verwirft Seitenwart einen halbfertigen Auftrag vom alten Standort (Status „verworfen“). Neue Aufträge starten im nächsten Durchgang. Vorher wurde der alte Auftrag mit den Pfaden des alten Servers fortgesetzt.
+- Nach einem beendeten oder fehlgeschlagenen Akeeba-Backup startet das nächste erst im folgenden Durchgang, damit keine alten Einstellungen im Speicher bleiben.
+- Meldet Akeeba einen Fehler mit Ausgabeordner oder Zwischendateien, startet Seitenwart das Backup eines Auftrags einmal von selbst neu.
 - Meldung nach der Installation passt jetzt zu Version 1.1 (kein Hinweis mehr auf Google-Zugang als Pflicht). Bei einem Update erscheint nur noch „Seitenwart wurde aktualisiert“.
 - Anleitung: Seitenwart ist an keine bestimmte KI gebunden; beschrieben sind MCP-fähige Assistenten, die Joomla-Web-Services-API und die Bedienung von Hand.
 

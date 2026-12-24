@@ -45,11 +45,17 @@ final class Worker
         $deadline = $start + max(5, $seconds);
         $messages = [];
 
+        $moved = false;
+
         try {
+            $moved = Relocation::handle();
             UpdateService::check(false);
 
             try {
-                (new Orders())->run($deadline);
+                // After a move nothing old may linger in this PHP process: new orders start in the next run.
+                if (!$moved) {
+                    (new Orders())->run($deadline);
+                }
             } catch (\Throwable $e) {
                 Log::error('Aufträge: ' . $e->getMessage());
                 $messages[] = 'Aufträge: ' . $e->getMessage();
@@ -76,7 +82,7 @@ final class Worker
             State::unlock('worker');
         }
 
-        return ['ran' => true, 'more' => self::hasMoreWork(), 'message' => implode(' ', array_filter($messages))];
+        return ['ran' => true, 'more' => $moved || self::hasMoreWork(), 'message' => implode(' ', array_filter($messages))];
     }
 
     /** Takes (or continues) a scheduled Akeeba backup. */
@@ -84,10 +90,6 @@ final class Worker
     {
         if (!self::ready()) {
             return ['ran' => false, 'more' => false, 'message' => 'Seitenwart ist noch nicht eingerichtet.'];
-        }
-
-        if (\is_array(State::get('orders.job'))) {
-            return ['ran' => false, 'more' => false, 'message' => 'Ein Auftrag läuft gerade, geplantes Backup wird übersprungen.'];
         }
 
         if (!State::lock('worker', max(120, $seconds * 4))) {
@@ -98,6 +100,14 @@ final class Worker
         @ignore_user_abort(true);
 
         try {
+            if (Relocation::handle()) {
+                return ['ran' => true, 'more' => true, 'ok' => true, 'message' => 'Umzug der Seite erkannt, das Backup startet im nächsten Durchgang.'];
+            }
+
+            if (\is_array(State::get('orders.job'))) {
+                return ['ran' => false, 'more' => false, 'message' => 'Ein Auftrag läuft gerade, geplantes Backup wird übersprungen.'];
+            }
+
             if (!BackupTool::canCreate()) {
                 return ['ran' => false, 'more' => false, 'ok' => true, 'message' => 'Mit dem eingestellten Backup-Programm („' . BackupTool::label() . '“) kann Seitenwart keine Backups erstellen.'];
             }
