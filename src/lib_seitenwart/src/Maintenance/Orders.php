@@ -36,6 +36,7 @@ final class Orders
         'backups_hochladen'    => 'Fehlgeschlagene Uploads neu versuchen und Upload anstoßen',
         'updates_einspielen'   => 'Erweiterungs-Updates einspielen (optional "nur": [...], "backup_vorher": true/false)',
         'backups_aufraeumen'   => 'Alte Backups auf dem Server löschen, die neuesten bleiben (optional "behalten": Zahl)',
+        'freigeben'            => 'Gesperrte Einträge freigeben wie „Globales Freigeben“ (optional "nur": ["#__content", …])',
     ];
 
     private const UPDATE_ACTIONS = ['updates_einspielen'];
@@ -144,6 +145,20 @@ final class Orders
 
             case 'backup_erstellen':
                 $this->startJob($order, ['phase' => 'backup', 'backup_vorher' => true]);
+                break;
+
+            case 'freigeben':
+                $before = Housekeeping::checkouts(0);
+
+                if ($before['anzahl'] === 0) {
+                    $this->result($order, 'erledigt', 'Es ist nichts gesperrt.');
+                    break;
+                }
+
+                $done = Housekeeping::checkin(array_values((array) ($order['nur'] ?? [])));
+                $this->result($order, 'erledigt', $done['anzahl']
+                    ? $done['anzahl'] . ' Eintrag/Einträge freigegeben (' . implode(', ', array_map(fn($t, $n) => $t . ': ' . $n, array_keys($done['tabellen']), $done['tabellen'])) . ').'
+                    : 'Nichts freigegeben' . (($order['nur'] ?? []) ? ' (in den genannten Tabellen ist nichts gesperrt).' : '.'), $done['anzahl'] ? ['tabellen' => $done['tabellen']] : []);
                 break;
 
             case 'backups_aufraeumen':

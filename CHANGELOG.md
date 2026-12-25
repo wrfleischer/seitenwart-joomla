@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.1.6 – 2026-12-25
+- **Gesperrte Einträge im Status:** Seitenwart meldet unter `aufraeumen_joomla.gesperrt`, was „Globales Freigeben“ anzeigen würde: Anzahl pro Tabelle und bis zu 20 Einträge mit Titel, Benutzer und Zeitpunkt. Seitenwart gibt nie von selbst frei.
+- Neuer Auftrag `freigeben` (optional `"nur": ["#__content", …]`): gibt gesperrte Einträge frei, genau wie der Knopf „Freigeben“ unter System → Globales Freigeben.
+- **Nachinstallationshinweise im Status:** `aufraeumen_joomla.nachinstallationshinweise` listet die Hinweise, die Joomla im Dashboard zeigen würde. Sie werden nur angezeigt, nicht ausgeblendet.
+- Die Zusammenfassung „x auf dem Server“ zählt nur noch Backups, deren Archivdateien noch da sind (vorher auch Einträge ohne Dateien).
+
 ## 1.1.5 – 2026-12-25
 - **Alte Backups auf dem Server löschen (optional):** Neuer Schalter im Reiter „Backups“: „Alte Backups auf dem Server löschen“ (Standard Nein). Bei Ja erscheint „Anzahl behalten“ (Standard 3). Nach jedem neuen Akeeba-Backup werden dann die Archivdateien älterer Backups gelöscht. Der Eintrag in der Akeeba-Liste bleibt stehen (wie bei Akeebas eigener Quote), Akeeba selbst und seine Einstellungen bleiben unberührt. Das neueste Backup wird nie gelöscht; Backups, die noch in die Ablage kopiert werden, werden übersprungen.
 - Neuer Auftrag `backups_aufraeumen` (optional `"behalten": Zahl`). Wird abgelehnt, solange der Schalter auf Nein steht.

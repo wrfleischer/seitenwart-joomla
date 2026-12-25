@@ -33,7 +33,10 @@ final class StatusBuilder
         $target  = Targets::active();
         $backups = [];
 
-        foreach (\array_slice(BackupTool::available(), 0, 5) as $b) {
+        // Only backups whose archive files are still on the server (entries without files are history).
+        $onServer = array_values(array_filter(BackupTool::available(), fn($b) => $b['files'] !== []));
+
+        foreach (\array_slice($onServer, 0, 5) as $b) {
             $backups[] = [
                 'zeit'         => $b['start'] ? $b['start'] . ' UTC' : null,
                 'beschreibung' => $b['description'],
@@ -76,12 +79,14 @@ final class StatusBuilder
                 'kann_erstellen'  => BackupTool::canCreate(),
                 'letzter_versuch' => $last ? ['zeit' => ($last['backupstart'] ?? '') . ' UTC', 'status' => $last['status'] ?? ''] : null,
                 'auf_dem_server'  => $backups,
+                'anzahl'          => \count($onServer),
                 'backup_laeuft'   => BackupTool::running(),
                 'aufraeumen'      => \Rfleischer\Seitenwart\Backup\Cleanup::enabled()
                     ? ['an' => true, 'behalten' => \Rfleischer\Seitenwart\Backup\Cleanup::keep()]
                     : ['an' => false],
             ],
             'ablage'     => $storage,
+            'aufraeumen_joomla' => self::housekeeping(),
             'wartung'    => [
                 'auftraege_erlaubt'  => Config::bool('allow_orders', true),
                 'updates_erlaubt'    => Config::bool('allow_updates', false),
@@ -93,6 +98,24 @@ final class StatusBuilder
             'meldungen'  => array_reverse(array_values(array_filter(Log::recent(30), fn($e) => $e['stufe'] !== 'info' && strtotime($e['zeit']) > time() - 3 * 86400))),
             'letzte_aktivitaet' => array_reverse(Log::recent(10)),
         ];
+    }
+
+    /** Locked items and post-installation messages; reported only, never changed here. */
+    private static function housekeeping(): array
+    {
+        try {
+            $checkouts = Housekeeping::checkouts();
+        } catch (\Throwable $e) {
+            $checkouts = ['anzahl' => 0, 'tabellen' => [], 'eintraege' => [], 'fehler' => $e->getMessage()];
+        }
+
+        try {
+            $postinstall = Housekeeping::postinstall();
+        } catch (\Throwable $e) {
+            $postinstall = ['anzahl' => 0, 'hinweise' => [], 'fehler' => $e->getMessage()];
+        }
+
+        return ['gesperrt' => $checkouts, 'nachinstallationshinweise' => $postinstall];
     }
 
     public static function write(): void
@@ -114,8 +137,20 @@ final class StatusBuilder
             . ($s['updates']['joomla'] ? 'Joomla ' . $e($s['updates']['joomla']['neu']) . ' verfügbar. ' : '')
             . ($ext ? \count($ext) . ' Erweiterung(en): ' . $e(implode(', ', array_map(fn($u) => $u['name'] . ' ' . $u['installiert'] . ' → ' . $u['neu'], $ext))) : 'Keine Erweiterungs-Updates.')
             . '</p>';
-        $lines[] = '<p><strong>Backups:</strong> ' . $e($s['backups']['programm']) . ', ' . \count($s['backups']['auf_dem_server']) . ' auf dem Server. Ablage: ' . $e($s['ablage']['ziel'])
+        $lines[] = '<p><strong>Backups:</strong> ' . $e($s['backups']['programm']) . ', ' . (int) ($s['backups']['anzahl'] ?? \count($s['backups']['auf_dem_server'])) . ' auf dem Server. Ablage: ' . $e($s['ablage']['ziel'])
             . (!empty($s['ablage']['problem']) ? ' – ' . $e($s['ablage']['problem']) : '') . '</p>';
+
+        $lock = $s['aufraeumen_joomla']['gesperrt'] ?? ['anzahl' => 0];
+        $post = $s['aufraeumen_joomla']['nachinstallationshinweise'] ?? ['anzahl' => 0];
+
+        if ($lock['anzahl'] > 0) {
+            $lines[] = '<p><strong>Gesperrt:</strong> ' . (int) $lock['anzahl'] . ' Eintrag/Einträge ('
+                . $e(implode(', ', array_map(fn($t, $n) => $t . ': ' . $n, array_keys($lock['tabellen']), $lock['tabellen']))) . ').</p>';
+        }
+
+        if ($post['anzahl'] > 0) {
+            $lines[] = '<p><strong>Nachinstallationshinweise:</strong> ' . (int) $post['anzahl'] . ' (' . $e(implode('; ', array_column($post['hinweise'], 'titel'))) . ').</p>';
+        }
 
         if ($s['meldungen']) {
             $lines[] = '<p><strong>Meldungen:</strong> ' . $e($s['meldungen'][0]['text']) . (\count($s['meldungen']) > 1 ? ' (+' . (\count($s['meldungen']) - 1) . ')' : '') . '</p>';
