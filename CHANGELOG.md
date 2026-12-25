@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.2.1 – 2026-12-25
+- Sicherheits-Scan: Der tägliche Scan läuft jetzt schon in der Nacht nach einem Scan am Tag (vorher mussten mindestens 20 Stunden dazwischen liegen, dadurch fiel ein Tag aus). Mindestabstand jetzt 6 Stunden.
+- Auf der Testseite geprüft: erster Scan 7.809 Code-Dateien in etwa einer Sekunde ohne Fehlalarm; ein unveröffentlichtes Modul mit fremdem Skript wurde als „neue fremde Adresse in Inhalten“ gemeldet.
+
 ## 1.2.0 – 2026-12-25
 - **Sicherheits-Scan (neu, Reiter „Sicherheit“, standardmäßig aus):**
   - Vergleicht Code-Dateien (PHP, JavaScript, `.htaccess` u. a.) mit einem sauberen Stand. Gespeichert wird nur ein Fingerabdruck pro Datei in der eigenen Tabelle `#__seitenwart_scan`, keine Kopien. Der erste Scan legt den Stand an.

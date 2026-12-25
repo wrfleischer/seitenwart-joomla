@@ -197,11 +197,11 @@ final class Scanner
         return time() >= self::nextDue();
     }
 
-    /** Next run at the configured hour (site time zone), at least 20 hours after the last scan. */
+    /** Next run at the configured hour (site time zone), at least 6 hours after the last scan. */
     private static function nextDue(): int
     {
         $last = State::get('scan.last');
-        $from = \is_array($last) ? (int) strtotime($last['ende'] ?? 'now') + 20 * 3600 : time();
+        $from = \is_array($last) ? (int) strtotime($last['ende'] ?? 'now') + 6 * 3600 : time();
         $hour = max(0, min(23, Config::int('scan_hour', 3)));
 
         try {
