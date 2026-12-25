@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.1.5 – 2026-12-25
+- **Alte Backups auf dem Server löschen (optional):** Neuer Schalter im Reiter „Backups“: „Alte Backups auf dem Server löschen“ (Standard Nein). Bei Ja erscheint „Anzahl behalten“ (Standard 3). Nach jedem neuen Akeeba-Backup werden dann die Archivdateien älterer Backups gelöscht. Der Eintrag in der Akeeba-Liste bleibt stehen (wie bei Akeebas eigener Quote), Akeeba selbst und seine Einstellungen bleiben unberührt. Das neueste Backup wird nie gelöscht; Backups, die noch in die Ablage kopiert werden, werden übersprungen.
+- Neuer Auftrag `backups_aufraeumen` (optional `"behalten": Zahl`). Wird abgelehnt, solange der Schalter auf Nein steht.
+- Status zeigt unter `backups.aufraeumen`, ob Aufräumen an ist und wie viele Backups bleiben.
+
 ## 1.1.4 – 2026-12-25
 - **Updates direkt von GitHub:** Seitenwart bringt einen eigenen Update-Server mit (`updates.xml` in diesem Projekt). Neue Versionen erscheinen in Joomla unter System → Updates und lassen sich per Auftrag `updates_einspielen` einspielen, auf allen Seiten ohne Hochladen von Hand. Nicht im offiziellen Joomla-Verzeichnis (JED).
 - **Selbst-Update sicher:** Das eigene Update kommt immer als letztes dran. Danach endet der Durchgang; der nächste Durchgang (schon mit dem neuen Code) prüft die Startseite und schließt den Auftrag ab.

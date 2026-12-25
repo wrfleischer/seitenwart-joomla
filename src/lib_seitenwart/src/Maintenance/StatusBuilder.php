@@ -77,6 +77,9 @@ final class StatusBuilder
                 'letzter_versuch' => $last ? ['zeit' => ($last['backupstart'] ?? '') . ' UTC', 'status' => $last['status'] ?? ''] : null,
                 'auf_dem_server'  => $backups,
                 'backup_laeuft'   => BackupTool::running(),
+                'aufraeumen'      => \Rfleischer\Seitenwart\Backup\Cleanup::enabled()
+                    ? ['an' => true, 'behalten' => \Rfleischer\Seitenwart\Backup\Cleanup::keep()]
+                    : ['an' => false],
             ],
             'ablage'     => $storage,
             'wartung'    => [

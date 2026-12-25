@@ -5,7 +5,7 @@
 	<creationDate>2026-12</creationDate>
 	<copyright>(C) 2026 Ralf Fleischer</copyright>
 	<license>GNU General Public License version 2 or later</license>
-	<version>1.1.4</version>
+	<version>1.1.5</version>
 	<description>PLG_SYSTEM_SEITENWART_XML_DESCRIPTION</description>
 	<namespace path="src">Rfleischer\Plugin\System\Seitenwart</namespace>
 	<files>
@@ -68,6 +68,11 @@
 					<option value="1">JYES</option>
 				</field>
 				<field name="backup_max_age" type="number" default="24" min="1" filter="int" label="PLG_SYSTEM_SEITENWART_BACKUP_MAX_AGE_LABEL" description="PLG_SYSTEM_SEITENWART_BACKUP_MAX_AGE_DESC" showon="backup_tool:ordner" />
+				<field name="cleanup_enabled" type="radio" layout="joomla.form.field.radio.switcher" default="0" label="PLG_SYSTEM_SEITENWART_CLEANUP_LABEL" description="PLG_SYSTEM_SEITENWART_CLEANUP_DESC" showon="backup_tool:auto,akeeba">
+					<option value="0">JNO</option>
+					<option value="1">JYES</option>
+				</field>
+				<field name="cleanup_keep" type="number" default="3" min="1" max="100" filter="int" label="PLG_SYSTEM_SEITENWART_CLEANUP_KEEP_LABEL" description="PLG_SYSTEM_SEITENWART_CLEANUP_KEEP_DESC" showon="backup_tool:auto,akeeba[AND]cleanup_enabled:1" />
 			</fieldset>
 			<fieldset name="ablage" label="PLG_SYSTEM_SEITENWART_FIELDSET_STORAGE" addfieldprefix="Rfleischer\Plugin\System\Seitenwart\Field">
 				<field name="storage" type="list" default="keine" label="PLG_SYSTEM_SEITENWART_STORAGE_LABEL" description="PLG_SYSTEM_SEITENWART_STORAGE_DESC">

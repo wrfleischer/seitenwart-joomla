@@ -2,7 +2,7 @@
 
 Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten steuern lässt (z. B. Claude, ChatGPT, Gemini oder andere), ebenso von eigenen Skripten.
 
-Version 1.1.4 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
+Version 1.1.5 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 
 > **Stand:** Im Einsatz auf sechs Joomla-6.2-Seiten (PHP 8.5, MySQL 8.4): Status, Update-Prüfung, Akeeba-Backups und Updates per Auftrag laufen. Die Ablagen (Google Drive, Nextcloud) sind bisher nur lokal getestet. Bitte zuerst auf einer Testseite ausprobieren. Rückmeldungen sind sehr willkommen.
 
@@ -57,6 +57,7 @@ Sicherheitsregeln:
 | `backup_erstellen` | Backup erstellen (nur mit Akeeba Backup), danach in die Ablage kopieren |
 | `backups_hochladen` | Fehlgeschlagene Uploads neu versuchen |
 | `updates_einspielen` | Erweiterungs-Updates einspielen. Optional `"nur": ["Name oder Element"]` und `"backup_vorher": true/false` |
+| `backups_aufraeumen` | Archivdateien alter Akeeba-Backups auf dem Server löschen, die neuesten bleiben. Optional `"behalten": Zahl`. Nur wenn „Alte Backups auf dem Server löschen“ eingeschaltet ist |
 
 Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und ändert den Auftrags-Beitrag nie selbst. Erledigte Einträge darf man stehen lassen oder löschen. Lange Aufträge (Backup, mehrere Updates) laufen über mehrere Durchgänge; der Fortschritt steht im Status unter `wartung.laufender_auftrag`.
 
@@ -64,7 +65,7 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 
 ## 1. Installieren
 
-1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.1.4.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
+1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.1.5.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
    Das installiert die Bibliothek, „System - Seitenwart“ und „Aufgabe - Seitenwart“ und schaltet beide Plugins ein. Ein Update von 1.0 auf 1.1 geht einfach durch Drüberinstallieren.
 2. **System → Plugins → „System - Seitenwart“** öffnen und einstellen. Die beiden Beiträge legt Seitenwart beim ersten Seitenaufruf (oder beim Öffnen der Einstellungen) selbst an; ihre IDs stehen oben im Reiter „Allgemein“.
 3. **System → Geplante Aufgaben → Neu → „Seitenwart: Wartung“**, alle 15 Minuten.
@@ -84,6 +85,7 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
   - *Anderes Programm:* Seitenwart findet die Archive (`.jpa`, `.jps`, `.zip`, auch mehrteilig) im **Backup-Ordner**, kann aber selbst keine Backups starten. Vor Updates muss dann ein Backup vorhanden sein, das jünger ist als die eingestellte Stundenzahl (Standard 24).
   - *Keins:* keine Backups. Updates nur mit `"backup_vorher": false`.
 - **Vor Updates immer Backup:** Ja (empfohlen).
+- **Alte Backups auf dem Server löschen:** Standard Nein, dann löscht Seitenwart nie etwas. Bei Ja: **Anzahl behalten** eintragen (z. B. 3). Nach jedem neuen Backup werden die Archivdateien älterer Akeeba-Backups gelöscht; der Eintrag in Akeebas Liste bleibt. Das neueste Backup bleibt immer.
 
 ### Reiter „Ablage“ (optional)
 - **Backups zusätzlich kopieren nach:** *Keine Ablage*, *Google Drive* oder *Nextcloud / WebDAV*.

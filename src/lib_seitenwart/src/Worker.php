@@ -9,6 +9,7 @@
 namespace Rfleischer\Seitenwart;
 
 use Rfleischer\Seitenwart\Backup\BackupTool;
+use Rfleischer\Seitenwart\Backup\Cleanup;
 use Rfleischer\Seitenwart\Backup\Uploader;
 use Rfleischer\Seitenwart\Maintenance\Orders;
 use Rfleischer\Seitenwart\Maintenance\StatusBuilder;
@@ -128,8 +129,9 @@ final class Worker
 
             if ($step['done']) {
                 Log::info('Geplantes Backup fertig (Akeeba #' . $step['id'] . ').');
+                $cleaned = Cleanup::afterBackup();
 
-                return ['ran' => true, 'more' => false, 'ok' => true, 'message' => 'Backup fertig (Akeeba #' . $step['id'] . ').'];
+                return ['ran' => true, 'more' => false, 'ok' => true, 'message' => 'Backup fertig (Akeeba #' . $step['id'] . ').' . ($cleaned ? ' ' . $cleaned : '')];
             }
 
             return ['ran' => true, 'more' => true, 'ok' => true, 'message' => 'Backup läuft (' . $step['progress'] . ' %).'];

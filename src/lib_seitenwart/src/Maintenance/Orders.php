@@ -10,6 +10,7 @@ namespace Rfleischer\Seitenwart\Maintenance;
 
 use Rfleischer\Seitenwart\Akeeba\AkeebaBridge;
 use Rfleischer\Seitenwart\Backup\BackupTool;
+use Rfleischer\Seitenwart\Backup\Cleanup;
 use Rfleischer\Seitenwart\Backup\Uploader;
 use Rfleischer\Seitenwart\Channel\ArticleChannel;
 use Rfleischer\Seitenwart\Config;
@@ -34,6 +35,7 @@ final class Orders
         'backup_erstellen'     => 'Backup erstellen (nur mit Akeeba Backup), danach in die Ablage kopieren',
         'backups_hochladen'    => 'Fehlgeschlagene Uploads neu versuchen und Upload anstoßen',
         'updates_einspielen'   => 'Erweiterungs-Updates einspielen (optional "nur": [...], "backup_vorher": true/false)',
+        'backups_aufraeumen'   => 'Alte Backups auf dem Server löschen, die neuesten bleiben (optional "behalten": Zahl)',
     ];
 
     private const UPDATE_ACTIONS = ['updates_einspielen'];
@@ -144,6 +146,22 @@ final class Orders
                 $this->startJob($order, ['phase' => 'backup', 'backup_vorher' => true]);
                 break;
 
+            case 'backups_aufraeumen':
+                if (!Cleanup::enabled()) {
+                    $this->result($order, 'abgelehnt', 'Löschen alter Backups ist auf dieser Seite nicht freigegeben (Seitenwart-Einstellungen → Backups → „Alte Backups auf dem Server löschen“).');
+                    break;
+                }
+
+                if (BackupTool::running() || \is_array(State::get('orders.job'))) {
+                    $this->result($order, 'abgelehnt', 'Gerade läuft ein Backup oder Auftrag. Bitte danach erneut stellen.');
+                    break;
+                }
+
+                $keep   = isset($order['behalten']) ? max(1, (int) $order['behalten']) : null;
+                $result = Cleanup::run($keep);
+                $this->result($order, $result['ok'] ? 'erledigt' : 'abgelehnt', $result['text'], $result['geloescht'] ? ['geloescht' => $result['geloescht'], 'frei_mb' => $result['frei_mb']] : []);
+                break;
+
             case 'updates_einspielen':
                 $this->startJob($order, [
                     'phase'         => 'pruefen',
@@ -251,9 +269,12 @@ final class Orders
                 $job['backup_id'] = $step['id'];
                 Log::info('Backup für Auftrag ' . $job['id'] . ' fertig (Akeeba #' . $step['id'] . ').');
 
+                $cleaned = Cleanup::afterBackup();
+
                 if ($job['aktion'] === 'backup_erstellen') {
                     return $this->finish($job, 'erledigt', 'Backup erstellt (Akeeba #' . $step['id'] . ').'
-                        . (\Rfleischer\Seitenwart\Storage\Targets::active() ? ' Es wird jetzt in die Ablage kopiert.' : ''));
+                        . (\Rfleischer\Seitenwart\Storage\Targets::active() ? ' Es wird jetzt in die Ablage kopiert.' : '')
+                        . ($cleaned ? ' Aufgeräumt: ' . $cleaned : ''));
                 }
 
                 $job['phase']     = 'updates';
