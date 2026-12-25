@@ -68,6 +68,14 @@ final class Worker
                 return ['ran' => true, 'more' => true, 'message' => 'Seitenwart wurde aktualisiert, der nächste Durchgang schließt den Auftrag ab.'];
             }
 
+            if (!$moved) {
+                try {
+                    \Rfleischer\Seitenwart\Security\Scanner::tick($deadline);
+                } catch (\Throwable $e) {
+                    Log::error('Sicherheits-Scan: ' . $e->getMessage());
+                }
+            }
+
             if (Targets::active() !== null && Config::bool('upload_enabled', true) && !BackupTool::running()) {
                 try {
                     $result     = (new Uploader())->run($deadline);
@@ -145,6 +153,7 @@ final class Worker
         try {
             return \is_array(State::get('orders.job'))
                 || BackupTool::running()
+                || (\Rfleischer\Seitenwart\Security\Scanner::enabled() && (\Rfleischer\Seitenwart\Security\Scanner::running() || State::get('scan.requested')))
                 || (Targets::active() !== null && Config::bool('upload_enabled', true) && (new Uploader())->hasPending());
         } catch (\Throwable) {
             return false;

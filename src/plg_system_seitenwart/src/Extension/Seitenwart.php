@@ -16,6 +16,8 @@ use Joomla\CMS\Session\Session;
 use Joomla\Event\SubscriberInterface;
 use Rfleischer\Seitenwart\Channel\ArticleChannel;
 use Rfleischer\Seitenwart\Config;
+use Rfleischer\Seitenwart\Cron;
+use Rfleischer\Seitenwart\Security\Scanner;
 use Rfleischer\Seitenwart\Drive\GoogleDrive;
 use Rfleischer\Seitenwart\Storage\WebdavTarget;
 use Rfleischer\Seitenwart\Log;
@@ -34,9 +36,45 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            'onAjaxSeitenwart' => 'onAjax',
-            'onAfterRoute'     => 'onAfterRoute',
+            'onAjaxSeitenwart'          => 'onAjax',
+            'onAfterRoute'              => 'onAfterRoute',
+            'onExtensionAfterInstall'   => 'onExtensionChange',
+            'onExtensionAfterUpdate'    => 'onExtensionChange',
+            'onExtensionAfterUninstall' => 'onExtensionChange',
         ];
+    }
+
+    /* ------------------------------------------------------------------ installs (security scan) */
+
+    /** Installs, updates and removals through Joomla are taken over by the next security scan (and listed). */
+    public function onExtensionChange($event): void
+    {
+        try {
+            if (!class_exists(Scanner::class) || !Worker::ready()) {
+                return;
+            }
+
+            $eid = 0;
+
+            if (\is_object($event) && method_exists($event, 'getArgument')) {
+                $eid = (int) ($event->getArgument('eid') ?? $event->getArgument(1) ?? 0);
+            }
+
+            $name = '';
+
+            if ($eid > 0) {
+                $db   = State::db();
+                $name = (string) $db->setQuery(
+                    $db->createQuery()->select('name')->from('#__extensions')->where('extension_id = ' . $eid)
+                )->loadResult();
+            }
+
+            $type = \is_object($event) && method_exists($event, 'getName') ? $event->getName() : '';
+            $verb = str_contains($type, 'Uninstall') ? 'entfernt' : (str_contains($type, 'Update') ? 'aktualisiert' : 'installiert');
+
+            Scanner::noteInstall(($name ?: 'Erweiterung' . ($eid ? ' #' . $eid : '')) . ' ' . $verb);
+        } catch (\Throwable) {
+        }
     }
 
     /* ------------------------------------------------------------------ trigger article */
@@ -50,11 +88,24 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
     {
         $app = $this->getApplication();
 
+        if ($app->isClient('administrator')) {
+            $this->scanWarning();
+
+            return;
+        }
+
         if (!$app->isClient('site') || !class_exists(Worker::class)) {
             return;
         }
 
         $input = $app->getInput();
+
+        // Cron address of Seitenwart: index.php?seitenwart=cron&key=… (works in maintenance mode too).
+        if ($input->getCmd('seitenwart') === 'cron') {
+            $this->cronCall($input->getString('key'));
+
+            return;
+        }
 
         // First front-end request after installing: create the two articles, so that the orders
         // article exists (and can trigger runs) without anybody opening the settings.
@@ -101,6 +152,71 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
                 Log::error('Auslöser: ' . $e->getMessage());
             } catch (\Throwable) {
             }
+        }
+    }
+
+    private function cronCall(string $key): void
+    {
+        $app = $this->getApplication();
+
+        try {
+            if (!Worker::ready() || !Cron::checkKey($key)) {
+                $app->setHeader('Status', '403', true);
+                echo 'Seitenwart: Kein Zugriff';
+                $app->close();
+            }
+
+            $last = (int) State::get('cron.last', 0);
+
+            if (time() - $last < Cron::MIN_INTERVAL) {
+                echo 'Seitenwart: zu früh, letzter Aufruf vor ' . (time() - $last) . ' s';
+                $app->close();
+            }
+
+            State::set('cron.last', time());
+            $result = Worker::run(max(20, min(50, (int) $this->params->get('run_seconds', 20) * 2)));
+            echo 'Seitenwart: ' . ($result['ran'] ? 'ok' : 'nicht gelaufen') . ($result['more'] ? ', geht beim nächsten Aufruf weiter' : '');
+        } catch (\Throwable $e) {
+            try {
+                Log::error('Cron-Aufruf: ' . $e->getMessage());
+            } catch (\Throwable) {
+            }
+
+            echo 'Seitenwart: Fehler';
+        }
+
+        $app->close();
+    }
+
+    /** Red notice in the backend for super users while security findings are open. */
+    private function scanWarning(): void
+    {
+        try {
+            $app   = $this->getApplication();
+            $input = $app->getInput();
+
+            if (!\in_array($input->getCmd('option', 'com_cpanel'), ['com_cpanel', 'com_plugins'], true) || !\in_array($input->getCmd('format', 'html'), ['', 'html'], true)) {
+                return;
+            }
+
+            $user = $app->getIdentity();
+
+            if (!$user || $user->guest || !$user->authorise('core.admin') || !class_exists(Scanner::class) || !Worker::ready() || !Scanner::enabled()) {
+                return;
+            }
+
+            $open = State::get('scan.offen', []);
+
+            if (!$open) {
+                return;
+            }
+
+            $link = Route::_('index.php?option=com_plugins&task=plugin.edit&extension_id=' . $this->extensionId(), false);
+            $app->enqueueMessage(
+                Text::sprintf('PLG_SYSTEM_SEITENWART_SCAN_ALERT', \count($open), '<a href="' . htmlspecialchars($link, ENT_QUOTES, 'UTF-8') . '">', '</a>'),
+                'warning'
+            );
+        } catch (\Throwable) {
         }
     }
 
@@ -181,6 +297,34 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
                         Text::_('PLG_SYSTEM_SEITENWART_MSG_RUN_DONE') . ' ' . $result['message'] . ($result['more'] ? ' ' . Text::_('PLG_SYSTEM_SEITENWART_MSG_RUN_MORE') : ''),
                         $result['ran'] ? 'info' : 'warning'
                     );
+                    break;
+
+                case 'scan':
+                    $this->checkToken();
+
+                    if (!Scanner::enabled()) {
+                        throw new \RuntimeException(Text::_('PLG_SYSTEM_SEITENWART_SCAN_OFF'));
+                    }
+
+                    Scanner::request();
+                    $result = Worker::run(max(5, min(120, (int) $this->params->get('run_seconds', 20))));
+                    $app->enqueueMessage(Text::_('PLG_SYSTEM_SEITENWART_SCAN_STARTED') . ' ' . $result['message'], 'info');
+                    break;
+
+                case 'accept':
+                    $this->checkToken();
+                    $n = Scanner::accept();
+                    $app->enqueueMessage(Text::sprintf('PLG_SYSTEM_SEITENWART_SCAN_ACCEPTED', $n), 'success');
+                    break;
+
+                case 'verteiler':
+                    $this->checkToken();
+                    $script = Cron::distributorScript([Cron::url()]);
+                    $app->setHeader('Content-Type', 'application/octet-stream', true);
+                    $app->setHeader('Content-Disposition', 'attachment; filename="seitenwart-verteiler.php"', true);
+                    $app->sendHeaders();
+                    echo $script;
+                    $app->close();
                     break;
 
                 default:

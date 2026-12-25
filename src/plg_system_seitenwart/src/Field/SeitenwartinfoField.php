@@ -49,6 +49,14 @@ final class SeitenwartinfoField extends FormField
         $html = [];
 
         $html[] = '<div class="card card-body mb-2">';
+
+        try {
+            if ($warn = \Rfleischer\Seitenwart\Cron::warning()) {
+                $html[] = '<div class="alert alert-warning">' . $e($warn) . '</div>';
+            }
+        } catch (\Throwable) {
+        }
+
         $html[] = '<p class="mb-1">' . Text::sprintf('PLG_SYSTEM_SEITENWART_INFO_SITE', '<strong>' . $e(Config::siteName()) . '</strong>') . '</p>';
         $html[] = '<ul class="mb-2">';
         $html[] = '<li>' . Text::sprintf('PLG_SYSTEM_SEITENWART_INFO_STATUS', '<a href="' . $e($edit($ids[ArticleChannel::STATUS])) . '">' . $ids[ArticleChannel::STATUS] . '</a>') . '</li>';

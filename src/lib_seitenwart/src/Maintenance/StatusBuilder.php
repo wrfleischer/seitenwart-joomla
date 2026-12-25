@@ -87,6 +87,8 @@ final class StatusBuilder
             ],
             'ablage'     => $storage,
             'aufraeumen_joomla' => self::housekeeping(),
+            'sicherheit' => self::security(),
+            'anstoss'    => self::trigger(),
             'wartung'    => [
                 'auftraege_erlaubt'  => Config::bool('allow_orders', true),
                 'updates_erlaubt'    => Config::bool('allow_updates', false),
@@ -116,6 +118,24 @@ final class StatusBuilder
         }
 
         return ['gesperrt' => $checkouts, 'nachinstallationshinweise' => $postinstall];
+    }
+
+    private static function security(): array
+    {
+        try {
+            return \Rfleischer\Seitenwart\Security\Scanner::status();
+        } catch (\Throwable $e) {
+            return ['an' => false, 'fehler' => $e->getMessage()];
+        }
+    }
+
+    private static function trigger(): array
+    {
+        try {
+            return \Rfleischer\Seitenwart\Cron::status();
+        } catch (\Throwable $e) {
+            return ['fehler' => $e->getMessage()];
+        }
     }
 
     public static function write(): void
@@ -150,6 +170,20 @@ final class StatusBuilder
 
         if ($post['anzahl'] > 0) {
             $lines[] = '<p><strong>Nachinstallationshinweise:</strong> ' . (int) $post['anzahl'] . ' (' . $e(implode('; ', array_column($post['hinweise'], 'titel'))) . ').</p>';
+        }
+
+        $sec = $s['sicherheit'] ?? [];
+
+        if (!empty($sec['an'])) {
+            $lastScan = $sec['letzter_scan'] ?? null;
+            $lines[]  = '<p><strong>Sicherheit:</strong> '
+                . (\is_array($lastScan) ? 'letzter Scan ' . $e(Factory::getDate($lastScan['ende'])->format('d.m.Y H:i')) . ' UTC, ' . (int) $lastScan['dateien'] . ' Dateien. ' : 'noch kein Scan. ')
+                . (!empty($sec['laeuft']) ? 'Scan läuft. ' : '')
+                . ((int) ($sec['offen_anzahl'] ?? 0) > 0 ? '⚠ ' . (int) $sec['offen_anzahl'] . ' offene Meldung(en).' : 'Keine offenen Meldungen.') . '</p>';
+        }
+
+        if (!empty($s['anstoss']['warnung'])) {
+            $lines[] = '<p><strong>Anstoß:</strong> ' . $e($s['anstoss']['warnung']) . '</p>';
         }
 
         if ($s['meldungen']) {

@@ -2,7 +2,7 @@
 
 Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten steuern lässt (z. B. Claude, ChatGPT, Gemini oder andere), ebenso von eigenen Skripten.
 
-Version 1.1.6 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
+Version 1.2.0 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 
 > **Stand:** Im Einsatz auf sechs Joomla-6.2-Seiten (PHP 8.5, MySQL 8.4): Status, Update-Prüfung, Akeeba-Backups und Updates per Auftrag laufen. Die Ablagen (Google Drive, Nextcloud) sind bisher nur lokal getestet. Bitte zuerst auf einer Testseite ausprobieren. Rückmeldungen sind sehr willkommen.
 
@@ -57,6 +57,8 @@ Sicherheitsregeln:
 | `backup_erstellen` | Backup erstellen (nur mit Akeeba Backup), danach in die Ablage kopieren |
 | `backups_hochladen` | Fehlgeschlagene Uploads neu versuchen |
 | `updates_einspielen` | Erweiterungs-Updates einspielen. Optional `"nur": ["Name oder Element"]` und `"backup_vorher": true/false` |
+| `sicherheit_scannen` | Sicherheits-Scan sofort starten (nur wenn im Reiter „Sicherheit“ eingeschaltet) |
+| `stand_uebernehmen` | Offene Meldungen des Sicherheits-Scans als in Ordnung übernehmen. Optional `"nur": "plugins/system/meinplugin"` oder `"nur": "datenbank"` |
 | `freigeben` | Gesperrte Einträge freigeben wie „Globales Freigeben“. Optional `"nur": ["#__content"]`. Seitenwart meldet Sperren im Status, gibt aber nie von selbst frei |
 | `backups_aufraeumen` | Archivdateien alter Akeeba-Backups auf dem Server löschen, die neuesten bleiben. Optional `"behalten": Zahl`. Nur wenn „Alte Backups auf dem Server löschen“ eingeschaltet ist |
 
@@ -66,7 +68,7 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 
 ## 1. Installieren
 
-1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.1.6.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
+1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.2.0.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
    Das installiert die Bibliothek, „System - Seitenwart“ und „Aufgabe - Seitenwart“ und schaltet beide Plugins ein. Ein Update von 1.0 auf 1.1 geht einfach durch Drüberinstallieren.
 2. **System → Plugins → „System - Seitenwart“** öffnen und einstellen. Die beiden Beiträge legt Seitenwart beim ersten Seitenaufruf (oder beim Öffnen der Einstellungen) selbst an; ihre IDs stehen oben im Reiter „Allgemein“.
 3. **System → Geplante Aufgaben → Neu → „Seitenwart: Wartung“**, alle 15 Minuten.
@@ -78,6 +80,14 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 - **Aufträge annehmen:** Ja.
 - **Updates per Auftrag erlauben:** erst einschalten, wenn Updates über Aufträge eingespielt werden sollen.
 - **Name dieser Seite:** leer = Domain. Erscheint im Status und in den Dateinamen der Backup-Kopien.
+
+- **Wie wird Seitenwart angestoßen?** *Über Besucher* reicht für Live-Seiten mit Besuchern. Im Wartungsmodus oder bei wenig Besuchern *Eigener Cronjob* oder *Cron-Dienst* wählen: Seitenwart zeigt dann seine Cron-Adresse (mit geheimem Schlüssel, funktioniert auch im Wartungsmodus) und Beispiele. Wer mehrere Seiten betreut, lädt dort das **Verteiler-Skript** herunter: ein Cronjob stößt damit alle Seiten an.
+
+### Reiter „Sicherheit“
+- **Sicherheits-Scan:** einschalten und speichern. Der erste Scan legt den sauberen Stand an und zeigt gefundene Warnzeichen. Danach täglich ab der eingestellten Stunde.
+- Gemeldet werden neue, geänderte und gelöschte Code-Dateien, Warnzeichen (z. B. PHP-Dateien in `images/`, verschleierter Code), neue Super User, neue geplante Aufgaben und neue fremde Adressen in Inhalten.
+- Eigene Änderungen: prüfen und mit **Alle Meldungen übernehmen** (oder Auftrag `stand_uebernehmen`) bestätigen. Ordner, an denen man gerade arbeitet, unter **Ordner ausnehmen** eintragen. Installationen über Joomla übernimmt Seitenwart selbst.
+- **Mail bei Auffälligkeiten:** nur bei neuen Funden.
 
 ### Reiter „Backups“
 - **Backup-Programm:**

@@ -1,5 +1,17 @@
 # Änderungen
 
+## 1.2.0 – 2026-12-25
+- **Sicherheits-Scan (neu, Reiter „Sicherheit“, standardmäßig aus):**
+  - Vergleicht Code-Dateien (PHP, JavaScript, `.htaccess` u. a.) mit einem sauberen Stand. Gespeichert wird nur ein Fingerabdruck pro Datei in der eigenen Tabelle `#__seitenwart_scan`, keine Kopien. Der erste Scan legt den Stand an.
+  - Sucht allgemeine Warnzeichen: PHP-Dateien in `images/` und `tmp/`, verschleierter Code (`eval` mit Dekodierung), Ausführen von Eingaben, sehr lange verschlüsselte Blöcke, Namen bekannter Hintertüren. Gegen den Joomla-Quellcode geprüft: keine Fehlalarme.
+  - Prüft die Datenbank: neue Super User (auch über Untergruppen), neue geplante Aufgaben, neue fremde Adressen (Skripte, Stylesheets, iframes) in Beiträgen, Modulen und SP Page Builder.
+  - Installationen, Updates und Deinstallationen über Joomla werden automatisch übernommen und als „übernommen“ aufgeführt.
+  - Meldungen bleiben offen, bis sie übernommen werden: Knopf „Alle Meldungen übernehmen“ oder Auftrag `stand_uebernehmen` (optional `"nur": "Ordner"` oder `"datenbank"`). Ordner lassen sich ausnehmen.
+  - Ergebnis im Status (`sicherheit`), rote Warnung im Backend für Super User (Dashboard, Plugins), Mail nur bei neuen Funden.
+  - Läuft täglich ab der eingestellten Stunde in kurzen Abschnitten innerhalb der normalen Seitenwart-Durchgänge; Auftrag `sicherheit_scannen` oder Knopf „Jetzt scannen“ startet sofort.
+- **„Wie wird Seitenwart angestoßen?“** (Reiter „Allgemein“): Über Besucher, eigener Cronjob oder Cron-Dienst. Für Cronjobs hat Seitenwart eine eigene Cron-Adresse mit Schlüssel (`index.php?seitenwart=cron&key=…`), die auch im Wartungsmodus funktioniert. Angezeigt werden die Adresse, Beispiele (ALL-INKL, crontab, cron-job.org), der letzte Aufruf und – aufklappbar – „Mehrere Seiten betreuen?“ mit herunterladbarem Verteiler-Skript (ein Cronjob für mehrere Seiten).
+- Warnung in den Einstellungen und im Status, wenn die Seite im Wartungsmodus ist und kein Cronjob läuft, oder wenn die Cron-Adresse seit einem Tag nicht aufgerufen wurde.
+
 ## 1.1.6 – 2026-12-25
 - **Gesperrte Einträge im Status:** Seitenwart meldet unter `aufraeumen_joomla.gesperrt`, was „Globales Freigeben“ anzeigen würde: Anzahl pro Tabelle und bis zu 20 Einträge mit Titel, Benutzer und Zeitpunkt. Seitenwart gibt nie von selbst frei.
 - Neuer Auftrag `freigeben` (optional `"nur": ["#__content", …]`): gibt gesperrte Einträge frei, genau wie der Knopf „Freigeben“ unter System → Globales Freigeben.

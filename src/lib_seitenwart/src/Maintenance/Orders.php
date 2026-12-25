@@ -36,6 +36,8 @@ final class Orders
         'backups_hochladen'    => 'Fehlgeschlagene Uploads neu versuchen und Upload anstoßen',
         'updates_einspielen'   => 'Erweiterungs-Updates einspielen (optional "nur": [...], "backup_vorher": true/false)',
         'backups_aufraeumen'   => 'Alte Backups auf dem Server löschen, die neuesten bleiben (optional "behalten": Zahl)',
+        'sicherheit_scannen'   => 'Sicherheits-Scan jetzt starten (läuft über mehrere Durchgänge)',
+        'stand_uebernehmen'    => 'Offene Meldungen des Sicherheits-Scans als in Ordnung übernehmen (optional "nur": "Ordner" oder "datenbank")',
         'freigeben'            => 'Gesperrte Einträge freigeben wie „Globales Freigeben“ (optional "nur": ["#__content", …])',
     ];
 
@@ -145,6 +147,26 @@ final class Orders
 
             case 'backup_erstellen':
                 $this->startJob($order, ['phase' => 'backup', 'backup_vorher' => true]);
+                break;
+
+            case 'sicherheit_scannen':
+                if (!\Rfleischer\Seitenwart\Security\Scanner::enabled()) {
+                    $this->result($order, 'abgelehnt', 'Der Sicherheits-Scan ist auf dieser Seite ausgeschaltet (Seitenwart-Einstellungen → Sicherheit).');
+                    break;
+                }
+
+                \Rfleischer\Seitenwart\Security\Scanner::request();
+                $this->result($order, 'erledigt', 'Sicherheits-Scan angefordert, er läuft in den nächsten Durchgängen. Ergebnis im Status unter „sicherheit“.');
+                break;
+
+            case 'stand_uebernehmen':
+                if (\Rfleischer\Seitenwart\Security\Scanner::running()) {
+                    $this->result($order, 'abgelehnt', 'Gerade läuft ein Sicherheits-Scan. Bitte danach erneut stellen.');
+                    break;
+                }
+
+                $n = \Rfleischer\Seitenwart\Security\Scanner::accept((string) ($order['nur'] ?? ''));
+                $this->result($order, 'erledigt', $n . ' Meldung(en) als in Ordnung übernommen' . (!empty($order['nur']) ? ' (' . $order['nur'] . ')' : '') . '.');
                 break;
 
             case 'freigeben':
