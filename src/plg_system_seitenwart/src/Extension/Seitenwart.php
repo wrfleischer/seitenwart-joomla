@@ -73,7 +73,11 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
             $verb = str_contains($type, 'Uninstall') ? 'entfernt' : (str_contains($type, 'Update') ? 'aktualisiert' : 'installiert');
 
             Scanner::noteInstall(($name ?: 'Erweiterung' . ($eid ? ' #' . $eid : '')) . ' ' . $verb);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            try {
+                Log::warning('Installation konnte für den Sicherheits-Scan nicht vermerkt werden: ' . $e->getMessage());
+            } catch (\Throwable) {
+            }
         }
     }
 

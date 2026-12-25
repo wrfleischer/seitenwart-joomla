@@ -490,7 +490,8 @@ final class Scanner
         }
 
         // Installs/updates through Joomla since the last scan: take file changes over, but list them.
-        $installs = State::get('scan.installs', []);
+        // Sources: Seitenwart's own update orders, Joomla's install events and Joomla's action log (backend).
+        $installs = array_merge(State::get('scan.installs', []), self::actionLogInstalls(State::get('scan.last')));
         $taken    = [];
 
         if ($installs && !$job['erst']) {
@@ -580,6 +581,48 @@ final class Scanner
         $job['phase'] = 'fertig';
 
         return $job;
+    }
+
+    /** Extensions installed, updated or removed in the backend since the last scan (Joomla's action log). */
+    private static function actionLogInstalls(?array $lastScan): array
+    {
+        $since = \is_array($lastScan) && !empty($lastScan['start']) ? gmdate('Y-m-d H:i:s', (int) strtotime($lastScan['start'])) : null;
+
+        if ($since === null) {
+            return [];
+        }
+
+        $db = State::db();
+
+        if (!\in_array($db->getPrefix() . 'action_logs', $db->getTableList(), true)) {
+            return [];
+        }
+
+        try {
+            $rows = $db->setQuery(
+                $db->createQuery()
+                    ->select($db->quoteName(['message_language_key', 'message', 'log_date']))
+                    ->from($db->quoteName('#__action_logs'))
+                    ->where($db->quoteName('log_date') . ' >= ' . $db->quote($since))
+                    ->where('(' . $db->quoteName('message_language_key') . ' LIKE ' . $db->quote('PLG_ACTIONLOG_JOOMLA_%_INSTALLED')
+                        . ' OR ' . $db->quoteName('message_language_key') . ' LIKE ' . $db->quote('PLG_ACTIONLOG_JOOMLA_%_UPDATED')
+                        . ' OR ' . $db->quoteName('message_language_key') . ' LIKE ' . $db->quote('PLG_ACTIONLOG_JOOMLA_%_UNINSTALLED') . ')'),
+                0,
+                50
+            )->loadAssocList();
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $list = [];
+
+        foreach ($rows as $row) {
+            $msg  = json_decode((string) $row['message'], true) ?: [];
+            $verb = str_ends_with($row['message_language_key'], '_UNINSTALLED') ? 'entfernt' : (str_ends_with($row['message_language_key'], '_UPDATED') ? 'aktualisiert' : 'installiert');
+            $list[] = ['was' => ($msg['extension_name'] ?? $msg['name'] ?? 'Erweiterung') . ' ' . $verb . ' (Backend)', 'zeit' => $row['log_date']];
+        }
+
+        return $list;
     }
 
     private static function folderCounts(array $paths): array

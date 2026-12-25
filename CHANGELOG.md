@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.2.2 – 2026-12-25
+- Sicherheits-Scan: Installationen und Updates werden zuverlässiger erkannt und übernommen. Zusätzlich zu den Joomla-Ereignissen merkt sich Seitenwart jedes Update, das es per Auftrag einspielt, und liest das Joomla-Aktionsprotokoll (Installationen, Updates und Deinstallationen im Backend). Vorher wurde das eigene Update von 1.2.0 auf 1.2.1 als „geänderte Datei“ gemeldet.
+
 ## 1.2.1 – 2026-12-25
 - Sicherheits-Scan: Der tägliche Scan läuft jetzt schon in der Nacht nach einem Scan am Tag (vorher mussten mindestens 20 Stunden dazwischen liegen, dadurch fiel ein Tag aus). Mindestabstand jetzt 6 Stunden.
 - Auf der Testseite geprüft: erster Scan 7.809 Code-Dateien in etwa einer Sekunde ohne Fehlalarm; ein unveröffentlichtes Modul mit fremdem Skript wurde als „neue fremde Adresse in Inhalten“ gemeldet.

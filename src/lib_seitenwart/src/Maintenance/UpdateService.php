@@ -244,6 +244,13 @@ final class UpdateService
             $messages[] = 'Nach dem Update ist noch Version ' . $now . ' installiert.';
         }
 
+        if ($ok) {
+            try {
+                \Rfleischer\Seitenwart\Security\Scanner::noteInstall($row['name'] . ' aktualisiert (Seitenwart-Auftrag)');
+            } catch (\Throwable) {
+            }
+        }
+
         $entry = ['ok' => $ok, 'name' => $row['name'], 'von' => $from, 'nach' => $ok ? ($now ?: $row['version']) : $row['version'], 'meldungen' => array_values(array_filter($messages))];
 
         ($ok ? [Log::class, 'info'] : [Log::class, 'error'])(
