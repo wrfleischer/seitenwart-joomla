@@ -38,13 +38,16 @@ final class Orders
 
     private const UPDATE_ACTIONS = ['updates_einspielen'];
 
+    /** True after Seitenwart replaced its own files in this PHP process: nothing else may run now. */
+    public static bool $selfUpdated = false;
+
 
     /** Reads new orders, runs quick ones, starts long ones, continues a running job. */
     public function run(float $deadline): void
     {
         $this->continueJob($deadline);
 
-        if (!Config::bool('allow_orders', true)) {
+        if (self::$selfUpdated || !Config::bool('allow_orders', true)) {
             return;
         }
 
@@ -80,6 +83,10 @@ final class Orders
 
             $this->handle($order);
 
+            if (self::$selfUpdated) {
+                break;
+            }
+
             $done   = State::get('orders.done', []);
             $done[] = $order['id'];
             State::set('orders.done', \array_slice($done, -200));
@@ -89,7 +96,9 @@ final class Orders
             }
         }
 
-        $this->continueJob($deadline);
+        if (!self::$selfUpdated) {
+            $this->continueJob($deadline);
+        }
     }
 
     private function handle(array $order): void
@@ -167,6 +176,14 @@ final class Orders
             while (microtime(true) < $deadline && \is_array($job)) {
                 $before = $job['phase'];
                 $job    = $this->stepJob($job, $deadline);
+
+                if (\is_array($job) && !empty($job['_halt'])) {
+                    unset($job['_halt'], $job['_progress']);
+                    State::set('orders.job', $job);
+                    $job = null;
+
+                    break;
+                }
 
                 if ($job === null || $job['phase'] === $before && empty($job['_progress'])) {
                     break;
@@ -253,8 +270,33 @@ final class Orders
                     return $job;
                 }
 
+                $own = UpdateService::isOwn((int) $id);
+
+                if ($own && $job['offen'] !== []) {
+                    // Should not happen (select() sorts it last); install the others first anyway.
+                    $job['offen'][] = $id;
+                    $job['_progress'] = true;
+
+                    return $job;
+                }
+
+                if ($own) {
+                    // Save the job before the code underneath us is replaced.
+                    $job['phase'] = 'seite_pruefen';
+                    State::set('orders.job', $job);
+                }
+
                 $job['ergebnisse'][] = UpdateService::install((int) $id);
                 $job['_progress']    = true;
+
+                if ($own) {
+                    // The new Seitenwart code is on disk now. Stop this run; the next run (new code) checks the site
+                    // and reports the result.
+                    $job['phase'] = 'seite_pruefen';
+                    $job['_halt'] = true;
+                    self::$selfUpdated = true;
+                    Log::info('Seitenwart hat sich selbst aktualisiert. Der Auftrag wird im nächsten Durchgang abgeschlossen.');
+                }
 
                 return $job;
 

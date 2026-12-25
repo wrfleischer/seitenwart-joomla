@@ -61,6 +61,12 @@ final class Worker
                 $messages[] = 'Aufträge: ' . $e->getMessage();
             }
 
+            if (Orders::$selfUpdated) {
+                // Seitenwart's files were just replaced. Classes not loaded yet would come from the new version,
+                // so this run ends here; the next run finishes the order and writes the status.
+                return ['ran' => true, 'more' => true, 'message' => 'Seitenwart wurde aktualisiert, der nächste Durchgang schließt den Auftrag ab.'];
+            }
+
             if (Targets::active() !== null && Config::bool('upload_enabled', true) && !BackupTool::running()) {
                 try {
                     $result     = (new Uploader())->run($deadline);

@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.1.4 – 2026-12-25
+- **Updates direkt von GitHub:** Seitenwart bringt einen eigenen Update-Server mit (`updates.xml` in diesem Projekt). Neue Versionen erscheinen in Joomla unter System → Updates und lassen sich per Auftrag `updates_einspielen` einspielen, auf allen Seiten ohne Hochladen von Hand. Nicht im offiziellen Joomla-Verzeichnis (JED).
+- **Selbst-Update sicher:** Das eigene Update kommt immer als letztes dran. Danach endet der Durchgang; der nächste Durchgang (schon mit dem neuen Code) prüft die Startseite und schließt den Auftrag ab.
+- **Akeeba-Backup-Ordner nach Umzug:** Zeigt das Akeeba-Profil auf einen Backup-Ordner, den es auf diesem Server nicht gibt (z. B. der Pfad des alten Hosters), stellt Seitenwart ihn vor dem Backup auf den Standard-Ordner `[DEFAULT_OUTPUT]` zurück und schreibt das ins Protokoll. Ein vorhandener Ordner wird nie geändert.
+
 ## 1.1.3 – 2026-12-24
 - **Umzug wird erkannt:** Hat sich der Ordner oder die Datenbank der Seite geändert, verwirft Seitenwart einen halbfertigen Auftrag vom alten Standort (Status „verworfen“). Neue Aufträge starten im nächsten Durchgang. Vorher wurde der alte Auftrag mit den Pfaden des alten Servers fortgesetzt.
 - Nach einem beendeten oder fehlgeschlagenen Akeeba-Backup startet das nächste erst im folgenden Durchgang, damit keine alten Einstellungen im Speicher bleiben.

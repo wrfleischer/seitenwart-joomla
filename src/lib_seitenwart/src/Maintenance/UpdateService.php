@@ -130,6 +130,9 @@ final class UpdateService
     {
         $list = self::available()['erweiterungen'];
 
+        // Seitenwart's own update goes last: it replaces the code that is running the job.
+        usort($list, fn($a, $b) => (int) self::isOwnElement($a['element']) <=> (int) self::isOwnElement($b['element']));
+
         if ($only === []) {
             return array_column($list, 'update_id');
         }
@@ -148,6 +151,30 @@ final class UpdateService
         }
 
         return $ids;
+    }
+
+    /** Package element of Seitenwart itself. */
+    public const OWN_ELEMENT = 'pkg_seitenwart';
+
+    public static function isOwnElement(string $element): bool
+    {
+        return mb_strtolower($element) === self::OWN_ELEMENT;
+    }
+
+    /** True when the update with this ID is Seitenwart's own package. */
+    public static function isOwn(int $updateId): bool
+    {
+        $db = State::db();
+
+        $element = (string) $db->setQuery(
+            $db->createQuery()
+                ->select('element')
+                ->from($db->quoteName('#__updates'))
+                ->where('update_id = :id')
+                ->bind(':id', $updateId, ParameterType::INTEGER)
+        )->loadResult();
+
+        return self::isOwnElement($element);
     }
 
     /**

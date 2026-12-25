@@ -277,6 +277,7 @@ final class AkeebaBridge
                 $model->setState('comment', 'Automatisch erstellt von Seitenwart');
 
                 self::setActiveProfile($profile);
+                self::repairOutputFolder($profile);
 
                 $result = $model->startBackup();
                 $job    = ['tag' => $tag, 'backupid' => $result['backupid'] ?? $backupId, 'profile' => $profile, 'started' => time()];
@@ -401,6 +402,68 @@ final class AkeebaBridge
         } catch (\Throwable) {
             return false;
         }
+    }
+
+    /**
+     * After a move the profile may still name the backup folder of the old server. When that folder does not
+     * exist here, switch the profile back to Akeeba's default folder ([DEFAULT_OUTPUT]) before the backup starts.
+     * A folder that exists is never changed, even if it is not writable (that needs a person to look at it).
+     */
+    private static function repairOutputFolder(int $profile): void
+    {
+        if (!class_exists('Akeeba\\Engine\\Factory') || !class_exists('Akeeba\\Engine\\Platform')) {
+            return;
+        }
+
+        try {
+            $config  = \Akeeba\Engine\Factory::getConfiguration();
+            $current = trim((string) $config->get('akeeba.basic.output_directory', '[DEFAULT_OUTPUT]'));
+
+            if ($current === '' || $current === '[DEFAULT_OUTPUT]') {
+                return;
+            }
+
+            $resolved = self::translateFolder($current);
+
+            if ($resolved !== '' && is_dir($resolved)) {
+                return;
+            }
+
+            $default = self::translateFolder('[DEFAULT_OUTPUT]');
+
+            if ($default === '' || str_contains($default, '[')) {
+                $default = JPATH_ADMINISTRATOR . '/components/com_akeebabackup/backup';
+            }
+
+            if (!is_dir($default) || !is_writable($default)) {
+                return;
+            }
+
+            $config->set('akeeba.basic.output_directory', '[DEFAULT_OUTPUT]');
+            \Akeeba\Engine\Platform::getInstance()->save_configuration($profile);
+
+            \Rfleischer\Seitenwart\Log::warning(
+                'Akeeba-Profil ' . $profile . ': Backup-Ordner „' . $current . '“ gibt es auf diesem Server nicht. '
+                . 'Er wurde auf den Standard-Ordner zurückgestellt ([DEFAULT_OUTPUT] = ' . $default . ').'
+            );
+        } catch (\Throwable $e) {
+            \Rfleischer\Seitenwart\Log::warning('Backup-Ordner von Akeeba konnte nicht geprüft werden: ' . $e->getMessage());
+        }
+    }
+
+    /** Resolves Akeeba placeholders such as [DEFAULT_OUTPUT] or [SITEROOT] to a real path. */
+    private static function translateFolder(string $folder): string
+    {
+        try {
+            $tools = \Akeeba\Engine\Factory::getFilesystemTools();
+
+            if (\is_object($tools) && method_exists($tools, 'translateStockDirs')) {
+                return rtrim((string) $tools->translateStockDirs($folder, true, true), '/\\');
+            }
+        } catch (\Throwable) {
+        }
+
+        return str_contains($folder, '[') ? '' : rtrim($folder, '/\\');
     }
 
     private static function setActiveProfile(int $profile): void

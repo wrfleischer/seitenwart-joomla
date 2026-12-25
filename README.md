@@ -2,7 +2,7 @@
 
 Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten steuern lässt (z. B. Claude, ChatGPT, Gemini oder andere), ebenso von eigenen Skripten.
 
-Version 1.1.3 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
+Version 1.1.4 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 
 > **Stand:** Im Einsatz auf sechs Joomla-6.2-Seiten (PHP 8.5, MySQL 8.4): Status, Update-Prüfung, Akeeba-Backups und Updates per Auftrag laufen. Die Ablagen (Google Drive, Nextcloud) sind bisher nur lokal getestet. Bitte zuerst auf einer Testseite ausprobieren. Rückmeldungen sind sehr willkommen.
 
@@ -64,7 +64,7 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 
 ## 1. Installieren
 
-1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.1.3.zip` hochladen (aus den [Releases](https://github.com/wrfleischer/seitenwart-joomla/releases) oder selbst gebaut mit `./build.sh`).
+1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.1.4.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
    Das installiert die Bibliothek, „System - Seitenwart“ und „Aufgabe - Seitenwart“ und schaltet beide Plugins ein. Ein Update von 1.0 auf 1.1 geht einfach durch Drüberinstallieren.
 2. **System → Plugins → „System - Seitenwart“** öffnen und einstellen. Die beiden Beiträge legt Seitenwart beim ersten Seitenaufruf (oder beim Öffnen der Einstellungen) selbst an; ihre IDs stehen oben im Reiter „Allgemein“.
 3. **System → Geplante Aufgaben → Neu → „Seitenwart: Wartung“**, alle 15 Minuten.
@@ -136,7 +136,8 @@ Website-Backups/
 
 ## 4. Hinweise und Grenzen
 
-- **Umzug auf einen anderen Server:** Seitenwart merkt ab 1.1.3, wenn sich Ordner oder Datenbank der Seite geändert haben, und verwirft einen halbfertigen Auftrag vom alten Standort. Der erste Durchgang nach dem Umzug räumt nur auf, neue Aufträge starten ab dem zweiten.
+- **Updates von Seitenwart:** Ab 1.1.4 fragt Joomla bei GitHub nach neuen Seitenwart-Versionen (`updates.xml`). Sie erscheinen unter **System → Updates** und lassen sich per Auftrag `updates_einspielen` einspielen (z. B. `"nur": ["pkg_seitenwart"]`). Das eigene Update kommt immer zuletzt; der Auftrag wird im Durchgang danach abgeschlossen.
+- **Umzug auf einen anderen Server:** Seitenwart merkt ab 1.1.3, wenn sich Ordner oder Datenbank der Seite geändert haben, und verwirft einen halbfertigen Auftrag vom alten Standort. Der erste Durchgang nach dem Umzug räumt nur auf, neue Aufträge starten ab dem zweiten. Ab 1.1.4 stellt Seitenwart außerdem einen Akeeba-Backup-Ordner, den es auf dem neuen Server nicht gibt, auf den Standard-Ordner zurück.
 - **Akeeba-Backup automatisch erstellen** nutzt intern das Backup-Modell von Akeeba Backup 10 (getestet mit Core 10.4 und 10.5). Klappt es mit einer anderen Version nicht, steht im Status eine klare Meldung, und Updates mit „Backup vorher“ werden abgelehnt.
 - **Platz auf dem Webspace:** Beim Verschlüsseln entsteht kurz eine Kopie des Backups im `tmp`-Ordner; sie wird nach dem Hochladen gelöscht.
 - **Datenschutz:** Backups enthalten personenbezogene Daten. Mit Verschlüsselung sieht der Speicheranbieter nur unlesbare Dateien. Ob das ohne Auftragsverarbeitungsvertrag reicht, muss jeder selbst prüfen; eine eigene Nextcloud vermeidet die Frage.
