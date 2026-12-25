@@ -5,7 +5,7 @@
 	<creationDate>2026-12</creationDate>
 	<copyright>(C) 2026 Ralf Fleischer</copyright>
 	<license>GNU General Public License version 2 or later</license>
-	<version>1.2.2</version>
+	<version>1.2.3</version>
 	<description>PLG_SYSTEM_SEITENWART_XML_DESCRIPTION</description>
 	<namespace path="src">Rfleischer\Plugin\System\Seitenwart</namespace>
 	<files>
@@ -51,6 +51,8 @@
 				<field name="update_interval" type="number" default="12" min="1" filter="int" label="PLG_SYSTEM_SEITENWART_UPDATE_INTERVAL_LABEL" description="PLG_SYSTEM_SEITENWART_UPDATE_INTERVAL_DESC" />
 				<field name="trigger_interval" type="number" default="30" min="10" filter="int" label="PLG_SYSTEM_SEITENWART_TRIGGER_INTERVAL_LABEL" description="PLG_SYSTEM_SEITENWART_TRIGGER_INTERVAL_DESC" />
 				<field name="run_seconds" type="number" default="20" min="5" max="120" filter="int" label="PLG_SYSTEM_SEITENWART_RUN_SECONDS_LABEL" description="PLG_SYSTEM_SEITENWART_RUN_SECONDS_DESC" />
+			</fieldset>
+			<fieldset name="anstoss" label="PLG_SYSTEM_SEITENWART_FIELDSET_CRON" addfieldprefix="Rfleischer\Plugin\System\Seitenwart\Field">
 				<field name="trigger_note" type="note" description="PLG_SYSTEM_SEITENWART_TRIGGER_NOTE" class="alert alert-info" />
 				<field name="trigger_mode" type="list" default="besucher" label="PLG_SYSTEM_SEITENWART_TRIGGER_MODE_LABEL" description="PLG_SYSTEM_SEITENWART_TRIGGER_MODE_DESC">
 					<option value="besucher">PLG_SYSTEM_SEITENWART_TRIGGER_MODE_VISITORS</option>
@@ -87,7 +89,7 @@
 					<option value="1">JYES</option>
 				</field>
 				<field name="scan_hour" type="number" default="3" min="0" max="23" filter="int" label="PLG_SYSTEM_SEITENWART_SCAN_HOUR_LABEL" description="PLG_SYSTEM_SEITENWART_SCAN_HOUR_DESC" showon="scan_enabled:1" />
-				<field name="scan_exclude" type="textarea" rows="4" filter="raw" label="PLG_SYSTEM_SEITENWART_SCAN_EXCLUDE_LABEL" description="PLG_SYSTEM_SEITENWART_SCAN_EXCLUDE_DESC" hint="plugins/system/meinplugin" showon="scan_enabled:1" />
+				<field name="scan_exclude" type="textarea" rows="4" filter="raw" label="PLG_SYSTEM_SEITENWART_SCAN_EXCLUDE_LABEL" description="PLG_SYSTEM_SEITENWART_SCAN_EXCLUDE_DESC" hint="plugins/system/meinplugin&#10;templates/meintemplate" showon="scan_enabled:1" />
 				<field name="scan_mail" type="radio" layout="joomla.form.field.radio.switcher" default="1" label="PLG_SYSTEM_SEITENWART_SCAN_MAIL_LABEL" description="PLG_SYSTEM_SEITENWART_SCAN_MAIL_DESC" showon="scan_enabled:1">
 					<option value="0">JNO</option>
 					<option value="1">JYES</option>

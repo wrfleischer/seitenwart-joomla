@@ -6,12 +6,12 @@
 		<element>pkg_seitenwart</element>
 		<type>package</type>
 		<client>site</client>
-		<version>1.2.2</version>
+		<version>1.2.3</version>
 		<infourl title="Seitenwart – Änderungen">https://github.com/wrfleischer/seitenwart-joomla/blob/main/CHANGELOG.md</infourl>
 		<downloads>
-			<downloadurl type="full" format="zip">https://raw.githubusercontent.com/wrfleischer/seitenwart-joomla/main/releases/pkg_seitenwart_1.2.2.zip</downloadurl>
+			<downloadurl type="full" format="zip">https://raw.githubusercontent.com/wrfleischer/seitenwart-joomla/main/releases/pkg_seitenwart_1.2.3.zip</downloadurl>
 		</downloads>
-		<sha256>d759cd55ffcf2a0dc23455b422976a7aa7b82ff6c1dcd11eaeef22c40da1766f</sha256>
+		<sha256>5f7691b515f738eef28e29f33d4af1cfe17125a342c31de7cd1c721032d100c0</sha256>
 		<tags>
 			<tag>stable</tag>
 		</tags>

@@ -2,7 +2,7 @@
 
 Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten steuern lässt (z. B. Claude, ChatGPT, Gemini oder andere), ebenso von eigenen Skripten.
 
-Version 1.2.2 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
+Version 1.2.3 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 
 > **Stand:** Im Einsatz auf sechs Joomla-6.2-Seiten (PHP 8.5, MySQL 8.4): Status, Update-Prüfung, Akeeba-Backups und Updates per Auftrag laufen. Die Ablagen (Google Drive, Nextcloud) sind bisher nur lokal getestet. Bitte zuerst auf einer Testseite ausprobieren. Rückmeldungen sind sehr willkommen.
 
@@ -68,7 +68,7 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 
 ## 1. Installieren
 
-1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.2.2.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
+1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.2.3.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
    Das installiert die Bibliothek, „System - Seitenwart“ und „Aufgabe - Seitenwart“ und schaltet beide Plugins ein. Ein Update von 1.0 auf 1.1 geht einfach durch Drüberinstallieren.
 2. **System → Plugins → „System - Seitenwart“** öffnen und einstellen. Die beiden Beiträge legt Seitenwart beim ersten Seitenaufruf (oder beim Öffnen der Einstellungen) selbst an; ihre IDs stehen oben im Reiter „Allgemein“.
 3. **System → Geplante Aufgaben → Neu → „Seitenwart: Wartung“**, alle 15 Minuten.
@@ -81,12 +81,12 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 - **Updates per Auftrag erlauben:** erst einschalten, wenn Updates über Aufträge eingespielt werden sollen.
 - **Name dieser Seite:** leer = Domain. Erscheint im Status und in den Dateinamen der Backup-Kopien.
 
-- **Wie wird Seitenwart angestoßen?** *Über Besucher* reicht für Live-Seiten mit Besuchern. Im Wartungsmodus oder bei wenig Besuchern *Eigener Cronjob* oder *Cron-Dienst* wählen: Seitenwart zeigt dann seine Cron-Adresse (mit geheimem Schlüssel, funktioniert auch im Wartungsmodus) und Beispiele. Wer mehrere Seiten betreut, lädt dort das **Verteiler-Skript** herunter: ein Cronjob stößt damit alle Seiten an.
+- Reiter **„Anstoß (Cronjob)“** – **Wie wird Seitenwart angestoßen?** *Über Besucher* reicht für Live-Seiten mit Besuchern. Im Wartungsmodus oder bei wenig Besuchern *Eigener Cronjob* oder *Cron-Dienst* wählen: Seitenwart zeigt dann seine Cron-Adresse (mit geheimem Schlüssel, funktioniert auch im Wartungsmodus) und Beispiele. Wer mehrere Seiten betreut, lädt dort das **Verteiler-Skript** herunter: ein Cronjob stößt damit alle Seiten an.
 
 ### Reiter „Sicherheit“
 - **Sicherheits-Scan:** einschalten und speichern. Der erste Scan legt den sauberen Stand an und zeigt gefundene Warnzeichen. Danach täglich ab der eingestellten Stunde.
 - Gemeldet werden neue, geänderte und gelöschte Code-Dateien, Warnzeichen (z. B. PHP-Dateien in `images/`, verschleierter Code), neue Super User, neue geplante Aufgaben und neue fremde Adressen in Inhalten.
-- Eigene Änderungen: prüfen und mit **Alle Meldungen übernehmen** (oder Auftrag `stand_uebernehmen`) bestätigen. Ordner, an denen man gerade arbeitet, unter **Ordner ausnehmen** eintragen. Installationen über Joomla übernimmt Seitenwart selbst.
+- Eigene Änderungen: prüfen und mit **Alle Meldungen übernehmen** (oder Auftrag `stand_uebernehmen`) bestätigen. Ordner, an denen man gerade arbeitet, unter **Ordner ausnehmen** eintragen (einer pro Zeile, z. B. `plugins/system/meinplugin`). Dort werden Änderungen nicht gemeldet, Warnzeichen aber weiter geprüft. Installationen über Joomla übernimmt Seitenwart selbst.
 - **Mail bei Auffälligkeiten:** nur bei neuen Funden.
 
 ### Reiter „Backups“

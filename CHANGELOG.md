@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.2.3 – 2026-12-25
+- Sicherheits-Scan: Ausgenommene Ordner werden weiter auf Warnzeichen geprüft (z. B. versteckter Schadcode), nur neue und geänderte Dateien werden dort nicht mehr gemeldet. Übernommene Warnzeichen kommen nicht erneut, solange sich die Datei nicht ändert.
+- Hinweis bei „Ordner ausnehmen“ deutlicher: ein Ordner pro Zeile (oder mit Kommas), mit Beispielen.
+- Die Einstellung „Wie wird Seitenwart angestoßen?“ mit Cron-Adresse und Verteiler-Skript hat jetzt einen eigenen Reiter **„Anstoß (Cronjob)“**.
+
 ## 1.2.2 – 2026-12-25
 - Sicherheits-Scan: Installationen und Updates werden zuverlässiger erkannt und übernommen. Zusätzlich zu den Joomla-Ereignissen merkt sich Seitenwart jedes Update, das es per Auftrag einspielt, und liest das Joomla-Aktionsprotokoll (Installationen, Updates und Deinstallationen im Backend). Vorher wurde das eigene Update von 1.2.0 auf 1.2.1 als „geänderte Datei“ gemeldet.
 

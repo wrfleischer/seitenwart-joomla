@@ -138,6 +138,7 @@ final class Scanner
         $kept = [];
         $n    = 0;
         $db   = false;
+        $ok   = State::get('scan.warn_ok', []);
 
         foreach ($open as $key => $finding) {
             $isDb = str_starts_with($key, 'db:');
@@ -150,6 +151,10 @@ final class Scanner
             if ($match) {
                 $n++;
                 $db = $db || $isDb;
+
+                if (str_starts_with($key, 'warn:')) {
+                    $ok[$key] = gmdate('c');
+                }
             } else {
                 $kept[$key] = $finding;
             }
@@ -160,6 +165,7 @@ final class Scanner
         }
 
         State::set('scan.offen', $kept);
+        State::set('scan.warn_ok', \array_slice($ok, -1000, null, true));
         Log::info('Sicherheits-Scan: ' . $n . ' Meldung(en) als in Ordnung übernommen' . ($only !== '' ? ' (' . $only . ')' : '') . '.');
 
         return $n;
@@ -248,6 +254,7 @@ final class Scanner
     private static function walkStep(array $job, float $deadline): array
     {
         $root    = rtrim(str_replace('\\', '/', JPATH_ROOT), '/');
+        $never   = self::neverWalked();
         $exclude = self::excluded();
 
         while ($job['stapel'] !== [] && microtime(true) < $deadline) {
@@ -275,14 +282,22 @@ final class Scanner
                 }
 
                 if (is_dir($absPath)) {
-                    if (!self::isExcluded($relPath, $exclude)) {
+                    if (!self::isExcluded($relPath, $never)) {
                         $job['stapel'][] = $relPath;
                     }
 
                     continue;
                 }
 
-                if (self::isTracked($name)) {
+                if (!self::isTracked($name)) {
+                    continue;
+                }
+
+                if (self::isExcluded($rel, $exclude)) {
+                    // Excluded by the user: no change tracking, but still checked for warning signs.
+                    $job['dateien']++;
+                    $job = self::inspect($job, $relPath, $absPath, (string) @hash_file('sha256', $absPath));
+                } else {
                     $files[$relPath] = $absPath;
                 }
             }
@@ -535,7 +550,13 @@ final class Scanner
             $add('datei:geloescht:' . $f['pfad'], ['art' => 'gelöschte Datei', 'pfad' => $f['pfad'], 'zeit' => $now]);
         }
 
+        $warnOk = State::get('scan.warn_ok', []);
+
         foreach ($job['warn'] as $f) {
+            if (isset($warnOk['warn:' . $f['pfad'] . ':' . $f['hash']])) {
+                continue;
+            }
+
             $add('warn:' . $f['pfad'] . ':' . $f['hash'], ['art' => 'Warnzeichen', 'pfad' => $f['pfad'], 'grund' => $f['grund'], 'zeit' => $now]);
         }
 
@@ -842,7 +863,13 @@ final class Scanner
         return \in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), self::CODE_EXT, true);
     }
 
-    /** @return string[] folders relative to the site root, without slashes at the ends */
+    /** Folders that are never walked (Joomla's cache and logs, Akeeba's archives). */
+    private static function neverWalked(): array
+    {
+        return array_merge(self::ALWAYS_EXCLUDED, ['administrator/components/com_akeebabackup/backup']);
+    }
+
+    /** @return string[] folders without change tracking (always excluded + the user's list), relative to the site root */
     public static function excluded(): array
     {
         $list = self::ALWAYS_EXCLUDED;
