@@ -29,6 +29,8 @@ Seitenwart braucht keine eigene Schnittstelle. Die beiden Beiträge sind normale
 
 Im Einsatz getestet ist bisher die Steuerung mit Claude über „MCP Server for Joomla“. Andere Assistenten funktionieren auf demselben Weg, sofern sie Beiträge lesen, schreiben und eine Seite aufrufen können.
 
+Noch keine Verbindung? Unten steht, [wie man sie einrichtet](#verbindung-zur-ki-einrichten-schritt-für-schritt).
+
 Der Ablauf:
 
 1. **Auftrag eintragen:** Der Assistent schreibt in den Beitrag „Seitenwart – Aufträge“, z. B.
@@ -42,11 +44,59 @@ So kann man mit einer Frage wie „Wie ist der Stand meiner Seiten?“ oder „S
 
 Sicherheitsregeln:
 - Aufträge zählen nur, wenn **ein Super User den Beitrag zuletzt gespeichert hat**.
-- Seitenwart führt nur die fünf Aktionen aus der Tabelle unten aus, keine beliebigen Befehle.
+- Seitenwart führt nur die Aktionen aus der Tabelle unten aus, keine beliebigen Befehle.
 - „Updates einspielen“ geht nur, wenn es in den Einstellungen freigegeben ist.
 - Schlägt das Backup vor einem Update fehl, werden **keine** Updates eingespielt.
 - **Joomla selbst** (z. B. 6.2 → 6.3) wird nie automatisch aktualisiert, nur gemeldet.
 - In der Ablage löscht jede Seite nur ihre eigenen alten Backups.
+
+### Verbindung zur KI einrichten (Schritt für Schritt)
+
+Diese Einrichtung ist pro Joomla-Seite einmal nötig. Seitenwart selbst läuft auch ohne sie; dann schreibt man Aufträge von Hand in den Beitrag. Beschrieben ist die Verbindung mit der kostenlosen Erweiterung [**MCP Server for Joomla**](https://github.com/OnepointConsultingLtd/joomla-mcp-server) (Onepoint, Joomla 4 bis 6, PHP 8.1+). Sie gehört nicht zu Seitenwart. Mit Claude ist dieser Weg auf sechs Seiten im Einsatz (Erweiterung 1.12). Am besten zuerst auf einer Testseite einrichten und vorher ein Backup machen.
+
+> **MCP** ist eine Schnittstelle, über die ein KI-Assistent Programme bedienen kann, hier also Joomla. Der Assistent bekommt dabei kein Passwort, sondern einen eigenen Zugang, den man jederzeit widerrufen kann.
+
+**A. In Joomla**
+
+1. **Erweiterung installieren:** `pkg_mcpserver-<Version>.zip` von der [Download-Seite](https://github.com/OnepointConsultingLtd/joomla-mcp-server/releases) laden und unter **System → Installieren → Erweiterungen** hochladen.
+2. **Adressen umschreiben lassen:** Die Seite muss über `https://` erreichbar sein. Auf Apache-Servern muss im Joomla-Hauptordner die Datei `.htaccess` liegen. Fehlt sie, `htaccess.txt` per FTP oder Dateimanager in `.htaccess` umbenennen. Danach **System → Konfiguration → Site → „URL-Rewrite nutzen“ = Ja**.
+   Ohne diesen Schritt scheitert später die Anmeldung („Registrierung beim Anmeldedienst fehlgeschlagen“).
+3. **Sicherheit einstellen:** **Komponenten → MCP Server → Optionen → „Security Settings“**:
+
+   | Einstellung | Wert |
+   |---|---|
+   | Require Authentication | Ja |
+   | Governed Mode | Ja (danach erscheint „OAuth Sign-in“) |
+   | OAuth Sign-in | Ja |
+   | Allow Client Registration | Ja |
+   | Allowed Redirect Hosts | `claude.ai` (für ChatGPT `chatgpt.com`) |
+   | Read-Only Mode | Nein, sonst kann der Assistent keine Aufträge eintragen |
+
+4. **Plugins prüfen** (System → Plugins), diese müssen aktiv sein: „System - MCP Server“, „API Authentication - Token“, „User - Joomla API Token“ und die „Web Services“-Plugins.
+5. **Zugang freigeben:** **Komponenten → MCP Server → Manage Credentials** → Zugang anfragen (z. B. „Claude“), Ablaufdatum wählen, **Approve**. Der Joomla-Benutzer muss **Super User** sein, weil Seitenwart nur Aufträge annimmt, die ein Super User gespeichert hat.
+
+**B. Im KI-Assistenten (Beispiel Claude)**
+
+6. **Einstellungen → Connectors → Eigenen Connector hinzufügen**. Als Adresse eintragen (die eigene Domain einsetzen, mit `www`, falls die Seite mit `www` läuft):
+   ```
+   https://www.deine-seite.de/index.php?option=com_mcpserver&task=rpc.handle
+   ```
+7. **Verbinden** → im Fenster der eigenen Joomla-Seite anmelden → den freigegebenen Zugang auswählen und bestätigen.
+8. **Testen:** neuen Chat öffnen und fragen: *„Lies den Beitrag ‚Seitenwart – Status‘ auf meiner Joomla-Seite und sag mir, wie der Stand ist.“* Dazu muss Seitenwart installiert sein (Abschnitt 1).
+
+ChatGPT lässt sich laut Anleitung der Erweiterung auf demselben Weg verbinden, Claude Desktop über eine fertige Datei (`.mcpb`). Beides ist mit Seitenwart noch nicht getestet. Wer mehrere Seiten hat, wiederholt die Schritte für jede Seite.
+
+**Wenn es nicht klappt**
+
+| Problem | Ursache und Lösung |
+|---|---|
+| „Registrierung beim Anmeldedienst fehlgeschlagen“ | Schritt 2 fehlt. Zur Probe `https://deine-seite.de/.well-known/oauth-authorization-server` im Browser öffnen: Es muss Text mit `issuer` erscheinen, keine Fehlerseite. Danach den Connector löschen und neu anlegen. |
+| Verbindung klappt nur mit oder nur ohne `www` | In Schritt 6 genau die Adresse nehmen, auf der die Seite am Ende landet. |
+| Connector ist verbunden, im Chat aber nicht da | Neuen Chat öffnen. |
+| Verbindung geht plötzlich nicht mehr | Zugang abgelaufen oder widerrufen, 30 Tage nicht genutzt oder der Geheimschlüssel (`$secret`) von Joomla wurde geändert: unter „Manage Credentials“ neuen Zugang freigeben und neu verbinden. |
+| Aufträge werden nicht ausgeführt | Der Zugang gehört keinem Super User, oder in Seitenwart ist „Aufträge annehmen“ bzw. „Updates per Auftrag erlauben“ aus. |
+
+**Sicherheit:** Der Zugang darf alles, was sein Joomla-Benutzer darf. Deshalb für diesen Benutzer die **Mehr-Faktor-Authentifizierung** einschalten, die Erweiterung aktuell halten und nicht mehr gebrauchte Zugänge unter „Manage Credentials“ widerrufen. Zugangsschlüssel nie weitergeben oder veröffentlichen.
 
 ### Aufträge
 
