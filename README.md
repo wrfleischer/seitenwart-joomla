@@ -131,7 +131,7 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 - **Updates per Auftrag erlauben:** erst einschalten, wenn Updates über Aufträge eingespielt werden sollen.
 - **Name dieser Seite:** leer = Domain. Erscheint im Status und in den Dateinamen der Backup-Kopien.
 
-- Reiter **„Anstoß (Cronjob)“** – **Wie wird Seitenwart angestoßen?** *Über Besucher* reicht für Live-Seiten mit Besuchern. Im Wartungsmodus oder bei wenig Besuchern *Eigener Cronjob* oder *Cron-Dienst* wählen: Seitenwart zeigt dann seine Cron-Adresse (mit geheimem Schlüssel, funktioniert auch im Wartungsmodus) und Beispiele. Wer mehrere Seiten betreut, lädt dort das **Verteiler-Skript** herunter: ein Cronjob stößt damit alle Seiten an.
+- Reiter **„Anstoß (Cronjob)“** – **Wie wird Seitenwart angestoßen?** *Über Besucher* reicht für Live-Seiten mit Besuchern. Im Wartungsmodus oder bei wenig Besuchern *Eigener Cronjob* oder *Cron-Dienst* wählen: Seitenwart zeigt dann seine Cron-Adresse (mit geheimem Schlüssel, funktioniert auch im Wartungsmodus) und Beispiele. Wer mehrere Seiten betreut, lädt dort das **Verteiler-Skript** herunter: ein Cronjob stößt damit alle Seiten an. Schritt für Schritt: [Abschnitt 3](#3-cronjob-einrichten-eigener-oder-externer).
 
 ### Reiter „Sicherheit“
 - **Sicherheits-Scan:** einschalten und speichern. Der erste Scan legt den sauberen Stand an und zeigt gefundene Warnzeichen. Danach täglich ab der eingestellten Stunde.
@@ -181,7 +181,79 @@ Website-Backups/
 
 ---
 
-## 3. Backup aus der Ablage wiederherstellen
+## 3. Cronjob einrichten (eigener oder externer)
+
+**Wann nötig?** Mit *Über Besucher* läuft Seitenwart nur, wenn jemand die Seite aufruft. Ein Cronjob ruft Seitenwart dagegen nach Uhr auf. Das ist nötig bei Seiten im **Wartungsmodus** und sinnvoll bei Seiten mit wenig Besuchern, sonst fallen z. B. nächtliche Sicherheits-Scans aus. Für normale Live-Seiten mit Besuchern braucht man keinen.
+
+### Schritt 1: Cron-Adresse holen (immer)
+
+1. **System → Plugins → „System - Seitenwart“ → Reiter „Anstoß (Cronjob)“** öffnen.
+2. Bei **„Wie wird Seitenwart angestoßen?“** *Eigener Cronjob beim Hoster* oder *Externer Cron-Dienst* wählen und **speichern**.
+3. Die angezeigte **Cron-Adresse** kopieren. Sie sieht so aus:
+   ```
+   https://www.deine-seite.de/index.php?seitenwart=cron&key=GEHEIMER-SCHLUESSEL
+   ```
+4. Mit **„Schließen“** (oder „Speichern & Schließen“) verlassen, sonst bleibt das Plugin gesperrt und erscheint unter „Globales Freigeben“.
+
+Die Adresse enthält einen geheimen Schlüssel. Nicht veröffentlichen und nicht weitergeben.
+
+### Schritt 2: Eine Variante wählen
+
+**A. Cronjob beim Hoster (Beispiel ALL-INKL)**
+1. Im KAS anmelden → **Tools → Cronjobs** → neuen Cronjob anlegen.
+2. Als Ziel die Cron-Adresse eintragen, Intervall **alle 15 Minuten**, speichern.
+
+Bei anderen Hostern mit Cronjob-Menü geht es genauso: Adresse eintragen, Intervall wählen. Nicht jeder Tarif enthält Cronjobs.
+
+**B. Externer Cron-Dienst (Beispiel [cron-job.org](https://cron-job.org))**, wenn der Hoster keine Cronjobs anbietet
+1. Kostenloses Konto anlegen → neuen Cronjob erstellen.
+2. Als URL die Cron-Adresse eintragen, Zeitplan **alle 15 Minuten**, speichern.
+3. cron-job.org bricht nach **30 Sekunden** ab und meldet dann einen Fehler. Deshalb in Seitenwart im Reiter „Allgemein“ **„Arbeitszeit pro Durchgang (Sekunden)“ auf 10** stellen. Lange Arbeiten wie Backups verteilen sich dann auf mehr Durchgänge.
+
+Der Dienst kennt damit die geheime Adresse. Wer das nicht möchte, nimmt Variante A oder C.
+
+**C. Eigener Server mit Kommandozeile (crontab)**
+```
+*/15 * * * * curl -s "https://www.deine-seite.de/index.php?seitenwart=cron&key=GEHEIMER-SCHLUESSEL" >/dev/null
+```
+
+### Mehrere Seiten mit einem einzigen Cronjob
+
+1. Auf **jeder** Seite Schritt 1 ausführen und die Cron-Adresse notieren.
+2. Auf einer der Seiten im Reiter „Anstoß (Cronjob)“ unter **„Mehrere Seiten betreuen?“** das **Verteiler-Skript** herunterladen. Die Adresse dieser Seite steht schon darin.
+3. Die Datei `seitenwart-verteiler.php` in einem Texteditor öffnen und bei `$SEITEN` die übrigen Adressen ergänzen, eine pro Zeile:
+   ```php
+   $SEITEN = [
+       'https://www.seite-1.de/index.php?seitenwart=cron&key=…',
+       'https://www.seite-2.de/index.php?seitenwart=cron&key=…',
+   ];
+   ```
+4. Die Datei per FTP in einen Ordner auf einem Webspace mit PHP legen.
+5. **Einen** Cronjob nach Variante A, B oder C für diese Adresse anlegen. `SCHLUESSEL` ist der Wert, der im Skript bei `$SCHLUESSEL` steht:
+   ```
+   https://www.deine-seite.de/ORDNER/seitenwart-verteiler.php?k=SCHLUESSEL
+   ```
+
+Das Skript stößt alle Seiten gleichzeitig an, auch Seiten bei anderen Hostern. Es enthält alle geheimen Adressen, gehört also nicht in ein öffentliches Git-Projekt.
+
+### Prüfen, ob es läuft
+
+- **Sofort testen:** die Cron-Adresse im Browser öffnen.
+
+  | Antwort | Bedeutung |
+  |---|---|
+  | `Seitenwart: ok` | Alles in Ordnung. Steht „geht beim nächsten Aufruf weiter“ dabei, ist noch Arbeit übrig. |
+  | `Seitenwart: zu früh …` | Der letzte Aufruf ist weniger als 60 Sekunden her. Kurz warten. |
+  | `Seitenwart: Kein Zugriff` | Der Schlüssel stimmt nicht. Adresse neu kopieren. |
+
+- **Nach 15 Minuten:** Im Reiter „Anstoß (Cronjob)“ steht „Zuletzt aufgerufen“ (Uhrzeit in UTC).
+- **Dauerhaft:** Wird die Cron-Adresse einen Tag lang nicht aufgerufen, warnt Seitenwart im Status. Ein überfälliger Scan erscheint gelb in der Dashboard-Kachel.
+
+Der Cronjob startet nur Seitenwart. Andere geplante Aufgaben von Joomla laufen damit nicht; dafür bei Bedarf unter **System → Geplante Aufgaben → Optionen** den Webcron einschalten.
+
+---
+
+## 4. Backup aus der Ablage wiederherstellen
 
 1. Die Dateien des gewünschten Backups herunterladen. Mehrteilige Backups bestehen aus mehreren Dateien (`.j01.enc`, `.j02.enc`, …, `.jpa.enc`), dann alle.
 2. Entschlüsseln (nur bei `.enc`-Dateien), am PC mit Python:
@@ -198,7 +270,7 @@ Website-Backups/
 
 ---
 
-## 4. Hinweise und Grenzen
+## 5. Hinweise und Grenzen
 
 - **Updates von Seitenwart:** Ab 1.1.4 fragt Joomla bei GitHub nach neuen Seitenwart-Versionen (`updates.xml`). Sie erscheinen unter **System → Updates** und lassen sich per Auftrag `updates_einspielen` einspielen (z. B. `"nur": ["pkg_seitenwart"]`). Das eigene Update kommt immer zuletzt; der Auftrag wird im Durchgang danach abgeschlossen.
 - **Umzug auf einen anderen Server:** Seitenwart merkt ab 1.1.3, wenn sich Ordner oder Datenbank der Seite geändert haben, und verwirft einen halbfertigen Auftrag vom alten Standort. Der erste Durchgang nach dem Umzug räumt nur auf, neue Aufträge starten ab dem zweiten. Ab 1.1.4 stellt Seitenwart außerdem einen Akeeba-Backup-Ordner, den es auf dem neuen Server nicht gibt, auf den Standard-Ordner zurück.
