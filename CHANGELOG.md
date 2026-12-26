@@ -1,6 +1,6 @@
 # Änderungen
 
-## 1.3.0 – 2026-12-26
+## 1.2.4 – 2026-12-26
 - **Geplante Aufgabe wird selbst angelegt:** Fehlt „Seitenwart: Wartung“ und ist „Über Besucher“ eingestellt, legt Seitenwart die Aufgabe beim nächsten Seitenaufruf an (alle 15 Minuten), auch nach einem Update. Vorher lief der tägliche Sicherheits-Scan ohne diese Aufgabe nicht, und niemand wurde gewarnt. Eine ausgeschaltete oder gelöschte Aufgabe wird nicht neu angelegt, nur gemeldet.
 - **Kachel im Dashboard** (Bereich „System“): grün = sauber mit Zeit des letzten Scans, gelb = überfällig oder noch kein Scan, rot = offene Meldungen. Der Klick öffnet eine Ergebnisseite, die das Plugin nicht sperrt (kein Eintrag bei „Globales Freigeben“).
 - **Überfälliger Scan:** Ist der tägliche Scan mehr als 6 Stunden zu spät, steht das in der Kachel, in den Einstellungen und im Status (`sicherheit.ueberfaellig`); wird er nachgeholt, gibt es eine Meldung.

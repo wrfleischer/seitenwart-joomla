@@ -62,6 +62,21 @@ return new class () implements InstallerScriptInterface {
 
         $db = Factory::getContainer()->get(DatabaseInterface::class);
 
+        // The version now called 1.2.4 was numbered 1.3.0 for a short time. Remove that trace, otherwise
+        // Joomla would skip the database updates of 1.2.5 and later on such a site.
+        $stray = JPATH_PLUGINS . '/system/seitenwart/sql/updates/mysql/1.3.0.sql';
+
+        if (is_file($stray)) {
+            @unlink($stray);
+            $db->setQuery(
+                $db->createQuery()->update($db->quoteName('#__schemas'))
+                    ->set($db->quoteName('version_id') . ' = ' . $db->quote('1.2.4'))
+                    ->where($db->quoteName('version_id') . ' = ' . $db->quote('1.3.0'))
+                    ->where($db->quoteName('extension_id') . ' = (SELECT ' . $db->quoteName('extension_id') . ' FROM ' . $db->quoteName('#__extensions')
+                        . ' WHERE type = ' . $db->quote('plugin') . ' AND folder = ' . $db->quote('system') . ' AND element = ' . $db->quote('seitenwart') . ')')
+            )->execute();
+        }
+
         // Both plugins are needed; switch them on after the first installation.
         if ($type === 'install' || $type === 'discover_install') {
             $query = $db->createQuery()
