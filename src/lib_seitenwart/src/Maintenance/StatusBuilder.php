@@ -179,6 +179,7 @@ final class StatusBuilder
             $lines[]  = '<p><strong>Sicherheit:</strong> '
                 . (\is_array($lastScan) ? 'letzter Scan ' . $e(Factory::getDate($lastScan['ende'])->format('d.m.Y H:i')) . ' UTC, ' . (int) $lastScan['dateien'] . ' Dateien. ' : 'noch kein Scan. ')
                 . (!empty($sec['laeuft']) ? 'Scan läuft. ' : '')
+                . (!empty($sec['ueberfaellig']) ? '⚠ Der tägliche Scan ist überfällig. ' : '')
                 . ((int) ($sec['offen_anzahl'] ?? 0) > 0 ? '⚠ ' . (int) $sec['offen_anzahl'] . ' offene Meldung(en).' : 'Keine offenen Meldungen.') . '</p>';
         }
 

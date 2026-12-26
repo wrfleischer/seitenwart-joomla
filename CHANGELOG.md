@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.3.0 – 2026-12-26
+- **Geplante Aufgabe wird selbst angelegt:** Fehlt „Seitenwart: Wartung“ und ist „Über Besucher“ eingestellt, legt Seitenwart die Aufgabe beim nächsten Seitenaufruf an (alle 15 Minuten), auch nach einem Update. Vorher lief der tägliche Sicherheits-Scan ohne diese Aufgabe nicht, und niemand wurde gewarnt. Eine ausgeschaltete oder gelöschte Aufgabe wird nicht neu angelegt, nur gemeldet.
+- **Kachel im Dashboard** (Bereich „System“): grün = sauber mit Zeit des letzten Scans, gelb = überfällig oder noch kein Scan, rot = offene Meldungen. Der Klick öffnet eine Ergebnisseite, die das Plugin nicht sperrt (kein Eintrag bei „Globales Freigeben“).
+- **Überfälliger Scan:** Ist der tägliche Scan mehr als 6 Stunden zu spät, steht das in der Kachel, in den Einstellungen und im Status (`sicherheit.ueberfaellig`); wird er nachgeholt, gibt es eine Meldung.
+- Status `anstoss`: neues Feld `aufgabe` (aktiv, aus, fehlt) und Warnung, wenn Besucher Seitenwart nicht anstoßen können (Aufgabe fehlt oder ist aus, Lazy Scheduler aus).
+
 ## 1.2.3 – 2026-12-25
 - Sicherheits-Scan: Ausgenommene Ordner werden weiter auf Warnzeichen geprüft (z. B. versteckter Schadcode), nur neue und geänderte Dateien werden dort nicht mehr gemeldet. Übernommene Warnzeichen kommen nicht erneut, solange sich die Datei nicht ändert.
 - Hinweis bei „Ordner ausnehmen“ deutlicher: ein Ordner pro Zeile (oder mit Kommas), mit Beispielen.

@@ -48,6 +48,9 @@ final class Scanner
 
     private const LIST_LIMIT = 200;
 
+    /** A daily scan that is this many seconds late counts as overdue. */
+    private const OVERDUE_AFTER = 6 * 3600;
+
     /* ------------------------------------------------------------------ public API */
 
     public static function enabled(): bool
@@ -93,6 +96,10 @@ final class Scanner
         if (!\is_array($job)) {
             if (!self::due()) {
                 return false;
+            }
+
+            if (self::overdue()) {
+                Log::warning('Der tägliche Sicherheits-Scan war überfällig (geplant ab ' . gmdate('d.m.Y H:i', self::nextDue()) . ' UTC) und wird jetzt nachgeholt.');
             }
 
             $job = self::start();
@@ -171,6 +178,12 @@ final class Scanner
         return $n;
     }
 
+    /** True when the daily scan should have run hours ago (nothing starts Seitenwart, or the scan breaks off). */
+    public static function overdue(): bool
+    {
+        return self::enabled() && \is_array(State::get('scan.last')) && time() > self::nextDue() + self::OVERDUE_AFTER;
+    }
+
     /** Short status for the status article and the settings. */
     public static function status(): array
     {
@@ -184,6 +197,7 @@ final class Scanner
             'offen_anzahl' => \count($open),
             'offen'        => \array_slice(array_values($open), 0, 30),
             'naechster'    => self::enabled() ? gmdate('c', self::nextDue()) : null,
+            'ueberfaellig' => self::overdue(),
         ];
     }
 

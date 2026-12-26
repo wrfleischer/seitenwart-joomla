@@ -87,7 +87,7 @@ return new class () implements InstallerScriptInterface {
         } else {
             Factory::getApplication()->enqueueMessage(
                 'Seitenwart ist installiert. Nächste Schritte: <a href="index.php?option=com_plugins&task=plugin.edit&extension_id=' . $id . '">Einstellungen öffnen</a> '
-                . '(Backup-Programm wählen, optional Ablage wie Google Drive oder Nextcloud einrichten) und unter System → Geplante Aufgaben die Aufgabe „Seitenwart: Wartung“ anlegen. '
+                . '(Backup-Programm wählen, optional Ablage wie Google Drive oder Nextcloud einrichten). Die geplante Aufgabe „Seitenwart: Wartung“ legt Seitenwart beim nächsten Seitenaufruf selbst an. '
                 . 'Die Beiträge „Seitenwart – Status“ und „Seitenwart – Aufträge“ werden beim ersten Seitenaufruf automatisch angelegt.',
                 'message'
             );

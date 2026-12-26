@@ -50,6 +50,7 @@ final class Worker
 
         try {
             $moved = Relocation::handle();
+            Taskplan::ensure();
             UpdateService::check(false);
 
             try {

@@ -12,6 +12,7 @@ use Joomla\CMS\Form\FormField;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Session\Session;
+use Rfleischer\Seitenwart\Cron;
 use Rfleischer\Seitenwart\Security\Scanner;
 use Rfleischer\Seitenwart\Worker;
 
@@ -24,13 +25,19 @@ final class SeitenwartscanField extends FormField
 
     protected function getInput(): string
     {
+        return self::resultHtml();
+    }
+
+    /** Also used by the result page behind the dashboard tile ($page = true). */
+    public static function resultHtml(bool $page = false): string
+    {
         if (!class_exists(Scanner::class) || !Worker::ready()) {
             return '';
         }
 
         $e      = fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         $token  = Session::getFormToken();
-        $base   = 'index.php?option=com_ajax&group=system&plugin=seitenwart&format=raw&' . $token . '=1&action=';
+        $base   = 'index.php?option=com_ajax&group=system&plugin=seitenwart&format=raw&' . $token . '=1' . ($page ? '&von=ergebnis' : '') . '&action=';
         $status = Scanner::status();
         $last   = $status['letzter_scan'];
         $date   = fn($iso) => $e(HTMLHelper::_('date', $iso, Text::_('DATE_FORMAT_LC5')));
@@ -82,8 +89,14 @@ final class SeitenwartscanField extends FormField
             if ($status['offen_anzahl'] > \count($status['offen'])) {
                 $html[] = '<p class="small">' . Text::sprintf('PLG_SYSTEM_SEITENWART_SCAN_MORE', $status['offen_anzahl'] - \count($status['offen'])) . '</p>';
             }
-        } elseif (\is_array($last)) {
+        } elseif (\is_array($last) && !$status['ueberfaellig']) {
             $html[] = '<div class="alert alert-success mt-2 mb-2">' . Text::_('PLG_SYSTEM_SEITENWART_SCAN_CLEAN') . '</div>';
+        }
+
+        if ($status['ueberfaellig']) {
+            $why    = Cron::warning();
+            $html[] = '<div class="alert alert-warning mt-2 mb-2">' . Text::sprintf('PLG_SYSTEM_SEITENWART_SCAN_OVERDUE', $date($status['naechster']))
+                . ($why ? '<br>' . $e($why) : '') . '</div>';
         }
 
         $html[] = '<div><a class="btn btn-primary btn-sm" href="' . $e($base . 'scan') . '">' . Text::_('PLG_SYSTEM_SEITENWART_BTN_SCAN') . '</a> ';

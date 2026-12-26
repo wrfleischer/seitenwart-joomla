@@ -9,11 +9,14 @@
 namespace Rfleischer\Plugin\System\Seitenwart\Extension;
 
 use Joomla\CMS\Event\Plugin\AjaxEvent;
+use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Toolbar\ToolbarHelper;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
 use Joomla\Event\SubscriberInterface;
+use Rfleischer\Plugin\System\Seitenwart\Field\SeitenwartscanField;
 use Rfleischer\Seitenwart\Channel\ArticleChannel;
 use Rfleischer\Seitenwart\Config;
 use Rfleischer\Seitenwart\Cron;
@@ -22,6 +25,7 @@ use Rfleischer\Seitenwart\Drive\GoogleDrive;
 use Rfleischer\Seitenwart\Storage\WebdavTarget;
 use Rfleischer\Seitenwart\Log;
 use Rfleischer\Seitenwart\State;
+use Rfleischer\Seitenwart\Taskplan;
 use Rfleischer\Seitenwart\Worker;
 
 \defined('_JEXEC') or die;
@@ -31,6 +35,9 @@ use Rfleischer\Seitenwart\Worker;
  */
 final class Seitenwart extends CMSPlugin implements SubscriberInterface
 {
+    /** Result of the security scan; opening it does not lock the plugin. */
+    private const RESULT_PAGE = 'index.php?option=com_ajax&group=system&plugin=seitenwart&format=html&action=ergebnis';
+
     protected $autoloadLanguage = true;
 
     public static function getSubscribedEvents(): array
@@ -38,6 +45,7 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
         return [
             'onAjaxSeitenwart'          => 'onAjax',
             'onAfterRoute'              => 'onAfterRoute',
+            'onGetIcons'                => 'onGetIcons',
             'onExtensionAfterInstall'   => 'onExtensionChange',
             'onExtensionAfterUpdate'    => 'onExtensionChange',
             'onExtensionAfterUninstall' => 'onExtensionChange',
@@ -93,6 +101,7 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
         $app = $this->getApplication();
 
         if ($app->isClient('administrator')) {
+            $this->ensureTask();
             $this->scanWarning();
 
             return;
@@ -110,6 +119,8 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
 
             return;
         }
+
+        $this->ensureTask();
 
         // First front-end request after installing: create the two articles, so that the orders
         // article exists (and can trigger runs) without anybody opening the settings.
@@ -154,6 +165,21 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
         } catch (\Throwable $e) {
             try {
                 Log::error('Auslöser: ' . $e->getMessage());
+            } catch (\Throwable) {
+            }
+        }
+    }
+
+    /** Once per version: make sure that the scheduled task exists, otherwise visitors start nothing. */
+    private function ensureTask(): void
+    {
+        try {
+            if (class_exists(Taskplan::class) && Worker::ready()) {
+                Taskplan::ensureOnce();
+            }
+        } catch (\Throwable $e) {
+            try {
+                Log::error('Geplante Aufgabe prüfen: ' . $e->getMessage());
             } catch (\Throwable) {
             }
         }
@@ -215,12 +241,56 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
                 return;
             }
 
-            $link = Route::_('index.php?option=com_plugins&task=plugin.edit&extension_id=' . $this->extensionId(), false);
+            $link = self::RESULT_PAGE;
             $app->enqueueMessage(
                 Text::sprintf('PLG_SYSTEM_SEITENWART_SCAN_ALERT', \count($open), '<a href="' . htmlspecialchars($link, ENT_QUOTES, 'UTF-8') . '">', '</a>'),
                 'warning'
             );
         } catch (\Throwable) {
+        }
+    }
+
+    /** Tile in the dashboard panel "System": green = clean, yellow = overdue or never run, red = open findings. */
+    public function onGetIcons($event): void
+    {
+        try {
+            $user = $this->getApplication()->getIdentity();
+
+            if (
+                !method_exists($event, 'getContext') || $event->getContext() !== 'system_quickicon'
+                || !$user || !$user->authorise('core.admin') || !class_exists(Scanner::class) || !Worker::ready()
+            ) {
+                return;
+            }
+
+            $status = Scanner::status();
+            $last   = $status['letzter_scan'];
+            $date   = \is_array($last) ? HTMLHelper::_('date', $last['ende'], Text::_('PLG_SYSTEM_SEITENWART_TILE_DATE')) : '';
+
+            if (!$status['an']) {
+                [$class, $text] = ['', Text::_('PLG_SYSTEM_SEITENWART_TILE_OFF')];
+            } elseif ($status['offen_anzahl'] > 0) {
+                [$class, $text] = ['danger', Text::sprintf('PLG_SYSTEM_SEITENWART_TILE_OPEN', $status['offen_anzahl'])];
+            } elseif ($last === null) {
+                [$class, $text] = ['warning', Text::_('PLG_SYSTEM_SEITENWART_TILE_NONE')];
+            } elseif ($status['ueberfaellig']) {
+                [$class, $text] = ['warning', Text::sprintf('PLG_SYSTEM_SEITENWART_TILE_OVERDUE', $date)];
+            } else {
+                [$class, $text] = ['success', Text::sprintf('PLG_SYSTEM_SEITENWART_TILE_CLEAN', $date)];
+            }
+
+            $result   = $event->getArgument('result', []);
+            $result[] = [[
+                'link'  => self::RESULT_PAGE,
+                'image' => 'icon-shield-alt',
+                'text'  => $text,
+                'id'    => 'plg_system_seitenwart_scan',
+                'class' => $class,
+                'group' => 'MOD_QUICKICON_SYSTEM',
+            ]];
+            $event->setArgument('result', $result);
+        } catch (\Throwable) {
+            // The dashboard must never break because of a tile.
         }
     }
 
@@ -243,8 +313,23 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
             $app->redirect($back);
         }
 
+        // Buttons on the result page lead back there. Unlike the settings it does not lock the plugin.
+        if ($app->getInput()->getCmd('von') === 'ergebnis') {
+            $back = self::RESULT_PAGE;
+        }
+
         try {
             switch ($action) {
+                case 'ergebnis':
+                    ToolbarHelper::title(Text::_('PLG_SYSTEM_SEITENWART_RESULT_TITLE'), 'shield-alt');
+                    $settings = 'index.php?option=com_plugins&amp;task=plugin.edit&amp;extension_id=' . $this->extensionId();
+                    $event->setArgument('result', [
+                        SeitenwartscanField::resultHtml(true)
+                        . '<p class="mt-3"><a class="btn btn-secondary btn-sm" href="' . $settings . '">' . Text::_('PLG_SYSTEM_SEITENWART_RESULT_SETTINGS') . '</a></p>',
+                    ]);
+
+                    return;
+
                 case 'connect':
                     $this->checkToken();
 

@@ -89,7 +89,11 @@ final class Cron
                 . 'Bitte unter „Wie wird Seitenwart angestoßen?“ einen Cronjob oder Cron-Dienst einrichten.';
         }
 
-        if (self::mode() !== 'besucher' && (!$last || time() - $last > 86400)) {
+        if (self::mode() === 'besucher') {
+            return Taskplan::problem();
+        }
+
+        if (!$last || time() - $last > 86400) {
             return $last
                 ? 'Die Cron-Adresse von Seitenwart wurde seit ' . gmdate('d.m.Y H:i', $last) . ' UTC nicht mehr aufgerufen. Bitte den Cronjob prüfen.'
                 : 'Die Cron-Adresse von Seitenwart wurde noch nie aufgerufen. Bitte den Cronjob einrichten.';
@@ -103,8 +107,16 @@ final class Cron
     {
         $last = self::lastCall();
 
+        $task = null;
+
+        try {
+            $task = Taskplan::find();
+        } catch (\Throwable) {
+        }
+
         return [
             'art'              => self::mode(),
+            'aufgabe'          => $task === null ? 'fehlt' : ($task['state'] === 1 ? 'aktiv' : 'aus'),
             'letzter_cron'     => $last ? gmdate('c', $last) : null,
             'joomla_webcron'   => self::joomlaWebcron() !== null,
             'warnung'          => self::warning(),

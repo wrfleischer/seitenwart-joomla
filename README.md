@@ -2,7 +2,7 @@
 
 Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten steuern lässt (z. B. Claude, ChatGPT, Gemini oder andere), ebenso von eigenen Skripten.
 
-Version 1.2.3 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
+Version 1.3.0 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 
 > **Stand:** Im Einsatz auf sechs Joomla-6.2-Seiten (PHP 8.5, MySQL 8.4): Status, Update-Prüfung, Akeeba-Backups und Updates per Auftrag laufen. Die Ablagen (Google Drive, Nextcloud) sind bisher nur lokal getestet. Bitte zuerst auf einer Testseite ausprobieren. Rückmeldungen sind sehr willkommen.
 
@@ -68,10 +68,10 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 
 ## 1. Installieren
 
-1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.2.3.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
+1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.3.0.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
    Das installiert die Bibliothek, „System - Seitenwart“ und „Aufgabe - Seitenwart“ und schaltet beide Plugins ein. Ein Update von 1.0 auf 1.1 geht einfach durch Drüberinstallieren.
 2. **System → Plugins → „System - Seitenwart“** öffnen und einstellen. Die beiden Beiträge legt Seitenwart beim ersten Seitenaufruf (oder beim Öffnen der Einstellungen) selbst an; ihre IDs stehen oben im Reiter „Allgemein“.
-3. **System → Geplante Aufgaben → Neu → „Seitenwart: Wartung“**, alle 15 Minuten.
+3. Die geplante Aufgabe **„Seitenwart: Wartung“** (alle 15 Minuten) legt Seitenwart ab 1.3.0 beim ersten Seitenaufruf selbst an. Wer sie ausschaltet oder löscht, bekommt sie nicht erneut, sondern einen Hinweis im Status.
    Ohne Cron-Job: Unter **Geplante Aufgaben → Optionen** den **Lazy Scheduler** eingeschaltet lassen, dann stoßen die Besucher die Aufgaben im Hintergrund an. Auf Seiten im Wartungsmodus kommen keine Besucher; dort läuft Seitenwart über den Aufruf des Auftrags-Beitrags.
 
 ## 2. Einstellungen
@@ -88,6 +88,7 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 - Gemeldet werden neue, geänderte und gelöschte Code-Dateien, Warnzeichen (z. B. PHP-Dateien in `images/`, verschleierter Code), neue Super User, neue geplante Aufgaben und neue fremde Adressen in Inhalten.
 - Eigene Änderungen: prüfen und mit **Alle Meldungen übernehmen** (oder Auftrag `stand_uebernehmen`) bestätigen. Ordner, an denen man gerade arbeitet, unter **Ordner ausnehmen** eintragen (einer pro Zeile, z. B. `plugins/system/meinplugin`). Dort werden Änderungen nicht gemeldet, Warnzeichen aber weiter geprüft. Installationen über Joomla übernimmt Seitenwart selbst.
 - **Mail bei Auffälligkeiten:** nur bei neuen Funden.
+- **Dashboard:** Im Bereich „System“ zeigt eine Kachel den Stand: grün = sauber (mit Zeit des letzten Scans), gelb = überfällig oder noch kein Scan, rot = offene Meldungen. Ein Klick öffnet das Ergebnis, ohne das Plugin zu sperren.
 
 ### Reiter „Backups“
 - **Backup-Programm:**
