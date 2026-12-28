@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.3.0 – 2026-12-28
+- **Warnung vor bekannten Sicherheitslücken (neu, Reiter „Sicherheit“, standardmäßig an):** Seitenwart vergleicht Joomla und die installierten Erweiterungen (auch deaktivierte) mit den Sicherheitslücken, die das Joomla-Projekt im CVE-Programm veröffentlicht. Gemeldet wird nur, was installiert ist und dessen Version betroffen ist.
+  - Die Liste wird in diesem GitHub-Projekt zweimal am Tag erneuert und etwa einmal am Tag geladen. Der Vergleich läuft auf der Seite, die Liste der installierten Erweiterungen wird nicht übertragen.
+  - Zu jedem Fund: Stufe, Hinweis „wird aktiv ausgenutzt“, betroffene Versionen, Link zur Meldung und ob ein vorhandenes Update die Lücken schließt.
+  - Zweite Kachel im Dashboard, rote Meldung im Backend, Mail bei neuen Funden (gleiche Mail-Einstellung wie der Scan), Status unter `luecken`.
+  - Passt der Name, aber nicht der Hersteller, erscheint der Fund gelb als „Zuordnung unsicher“ und lässt sich ausblenden.
+  - Neue Aufträge `luecken_pruefen` und `luecke_ausblenden`.
+- Installationsskript: Die Bereinigung der kurz vergebenen Nummer 1.3.0 (26.12.) ist entfallen, sie hätte die echte 1.3.0 gestört.
+
 ## 1.2.4 – 2026-12-26
 - **Geplante Aufgabe wird selbst angelegt:** Fehlt „Seitenwart: Wartung“ und ist „Über Besucher“ eingestellt, legt Seitenwart die Aufgabe beim nächsten Seitenaufruf an (alle 15 Minuten), auch nach einem Update. Vorher lief der tägliche Sicherheits-Scan ohne diese Aufgabe nicht, und niemand wurde gewarnt. Eine ausgeschaltete oder gelöschte Aufgabe wird nicht neu angelegt, nur gemeldet.
 - **Kachel im Dashboard** (Bereich „System“): grün = sauber mit Zeit des letzten Scans, gelb = überfällig oder noch kein Scan, rot = offene Meldungen. Der Klick öffnet eine Ergebnisseite, die das Plugin nicht sperrt (kein Eintrag bei „Globales Freigeben“).

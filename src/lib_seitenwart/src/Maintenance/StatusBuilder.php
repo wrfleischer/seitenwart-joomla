@@ -88,6 +88,7 @@ final class StatusBuilder
             'ablage'     => $storage,
             'aufraeumen_joomla' => self::housekeeping(),
             'sicherheit' => self::security(),
+            'luecken'    => self::vulnerabilities(),
             'anstoss'    => self::trigger(),
             'wartung'    => [
                 'auftraege_erlaubt'  => Config::bool('allow_orders', true),
@@ -124,6 +125,26 @@ final class StatusBuilder
     {
         try {
             return \Rfleischer\Seitenwart\Security\Scanner::status();
+        } catch (\Throwable $e) {
+            return ['an' => false, 'fehler' => $e->getMessage()];
+        }
+    }
+
+    /** Known vulnerabilities of installed extensions; at most 5 per extension, the summary counts all of them. */
+    private static function vulnerabilities(): array
+    {
+        try {
+            $status = \Rfleischer\Seitenwart\Security\Vulnerabilities::status();
+
+            foreach ($status['funde'] as &$found) {
+                $found['luecken_anzahl'] = \count($found['luecken']);
+                $found['luecken']        = array_map(
+                    fn($v) => $v['id'] . ' (' . $v['stufe'] . '): ' . $v['titel'],
+                    \array_slice($found['luecken'], 0, 5)
+                );
+            }
+
+            return $status;
         } catch (\Throwable $e) {
             return ['an' => false, 'fehler' => $e->getMessage()];
         }
@@ -181,6 +202,19 @@ final class StatusBuilder
                 . (!empty($sec['laeuft']) ? 'Scan läuft. ' : '')
                 . (!empty($sec['ueberfaellig']) ? '⚠ Der tägliche Scan ist überfällig. ' : '')
                 . ((int) ($sec['offen_anzahl'] ?? 0) > 0 ? '⚠ ' . (int) $sec['offen_anzahl'] . ' offene Meldung(en).' : 'Keine offenen Meldungen.') . '</p>';
+        }
+
+        $vuln = $s['luecken'] ?? [];
+
+        if (!empty($vuln['an'])) {
+            $names   = array_map(fn($f) => $f['name'] . ' ' . $f['installiert'] . ' (' . $f['stufe'] . ($f['sicher'] ? '' : ', Zuordnung unsicher') . ')', $vuln['funde']);
+            $lines[] = '<p><strong>Bekannte Sicherheitslücken:</strong> '
+                . ($vuln['geprueft'] === null
+                    ? 'noch nicht geprüft. '
+                    : ($names ? '⚠ ' . $e(implode(', ', $names)) . '. ' : 'keine in ' . (int) $vuln['erweiterungen'] . ' installierten Erweiterungen und Joomla. '))
+                . ($vuln['liste'] ? 'Liste vom ' . $e(Factory::getDate($vuln['liste']['stand'])->format('d.m.Y')) . '.' : '')
+                . ($vuln['liste_veraltet'] ? ' ⚠ Die Liste ist veraltet.' : '')
+                . ($vuln['fehler'] ? ' ' . $e($vuln['fehler']) : '') . '</p>';
         }
 
         if (!empty($s['anstoss']['warnung'])) {

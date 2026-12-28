@@ -1,0 +1,36 @@
+name: Schwachstellen-Liste aktualisieren
+
+on:
+  schedule:
+    - cron: "17 0,12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: schwachstellen
+
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: CVE-Meldungen holen
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse --no-checkout https://github.com/CVEProject/cvelistV5 "$RUNNER_TEMP/cvelist"
+          cd "$RUNNER_TEMP/cvelist"
+          git sparse-checkout set --cone $(seq -f 'cves/%.0f' 2023 "$(date -u +%Y)")
+          git checkout -q
+      - name: Liste bauen
+        run: python3 tools/schwachstellen_liste.py "$RUNNER_TEMP/cvelist"
+      - name: Speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sicherheit/schwachstellen.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Schwachstellen-Liste aktualisiert"
+          git pull --rebase
+          git push

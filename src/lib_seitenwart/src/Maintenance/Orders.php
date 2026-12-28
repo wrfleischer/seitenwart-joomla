@@ -15,6 +15,7 @@ use Rfleischer\Seitenwart\Backup\Uploader;
 use Rfleischer\Seitenwart\Channel\ArticleChannel;
 use Rfleischer\Seitenwart\Config;
 use Rfleischer\Seitenwart\Log;
+use Rfleischer\Seitenwart\Security\Vulnerabilities;
 use Rfleischer\Seitenwart\State;
 
 \defined('_JEXEC') or die;
@@ -38,6 +39,8 @@ final class Orders
         'backups_aufraeumen'   => 'Alte Backups auf dem Server löschen, die neuesten bleiben (optional "behalten": Zahl)',
         'sicherheit_scannen'   => 'Sicherheits-Scan jetzt starten (läuft über mehrere Durchgänge)',
         'stand_uebernehmen'    => 'Offene Meldungen des Sicherheits-Scans als in Ordnung übernehmen (optional "nur": "Ordner" oder "datenbank")',
+        'luecken_pruefen'      => 'Liste der bekannten Sicherheitslücken neu laden und mit den installierten Erweiterungen vergleichen',
+        'luecke_ausblenden'    => 'Gemeldete Lücken ausblenden, z. B. bei falscher Zuordnung ("nur": ["CVE-…"]; "wieder_anzeigen": true zeigt alle wieder)',
         'freigeben'            => 'Gesperrte Einträge freigeben wie „Globales Freigeben“ (optional "nur": ["#__content", …])',
     ];
 
@@ -167,6 +170,32 @@ final class Orders
 
                 $n = \Rfleischer\Seitenwart\Security\Scanner::accept((string) ($order['nur'] ?? ''));
                 $this->result($order, 'erledigt', $n . ' Meldung(en) als in Ordnung übernommen' . (!empty($order['nur']) ? ' (' . $order['nur'] . ')' : '') . '.');
+                break;
+
+            case 'luecken_pruefen':
+                if (!Vulnerabilities::enabled()) {
+                    $this->result($order, 'abgelehnt', 'Die Prüfung auf bekannte Sicherheitslücken ist auf dieser Seite ausgeschaltet (Seitenwart-Einstellungen → Sicherheit).');
+                    break;
+                }
+
+                Vulnerabilities::request();
+                Vulnerabilities::tick();
+                $vuln = Vulnerabilities::status();
+                $this->result(
+                    $order,
+                    $vuln['fehler'] ? 'fehler' : 'erledigt',
+                    $vuln['fehler'] ?: $vuln['erweiterungen'] . ' Erweiterungen und Joomla geprüft: ' . $vuln['anzahl'] . ' mit bekannten Lücken, ' . $vuln['unsicher'] . ' unsicher. Einzelheiten im Status unter „luecken“.'
+                );
+                break;
+
+            case 'luecke_ausblenden':
+                if (!empty($order['wieder_anzeigen'])) {
+                    $this->result($order, 'erledigt', Vulnerabilities::showAll() . ' ausgeblendete Lücke(n) werden wieder angezeigt.');
+                    break;
+                }
+
+                $n = Vulnerabilities::hide(array_values((array) ($order['nur'] ?? [])));
+                $this->result($order, $n ? 'erledigt' : 'abgelehnt', $n ? $n . ' Lücke(n) ausgeblendet, bis eine andere Version installiert wird.' : 'Keine der genannten Lücken ist gemeldet. Bitte "nur": ["CVE-…"] angeben.');
                 break;
 
             case 'freigeben':

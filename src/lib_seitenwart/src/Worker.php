@@ -77,6 +77,12 @@ final class Worker
                 }
             }
 
+            try {
+                \Rfleischer\Seitenwart\Security\Vulnerabilities::tick();
+            } catch (\Throwable $e) {
+                Log::error('Prüfung auf Sicherheitslücken: ' . $e->getMessage());
+            }
+
             if (Targets::active() !== null && Config::bool('upload_enabled', true) && !BackupTool::running()) {
                 try {
                     $result     = (new Uploader())->run($deadline);

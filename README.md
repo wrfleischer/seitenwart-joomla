@@ -2,7 +2,7 @@
 
 Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten steuern lässt (z. B. Claude, ChatGPT, Gemini oder andere), ebenso von eigenen Skripten.
 
-Version 1.2.4 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
+Version 1.3.0 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 
 > **Stand:** Im Einsatz auf sechs Joomla-6.2-Seiten (PHP 8.5, MySQL 8.4): Status, Update-Prüfung, Akeeba-Backups und Updates per Auftrag laufen. Die Ablagen (Google Drive, Nextcloud) sind bisher nur lokal getestet. Bitte zuerst auf einer Testseite ausprobieren. Rückmeldungen sind sehr willkommen.
 
@@ -14,6 +14,8 @@ Version 1.2.4 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 | **Update-Prüfung** | nichts | Fragt die Update-Server aller Erweiterungen (wie System → Update → Erweiterungen) und meldet, was von welcher auf welche Version aktualisiert werden kann. |
 | **Aufträge** | nichts | Im Beitrag „Seitenwart – Aufträge“ stehen Aufträge, z. B. „Updates einspielen“. Seitenwart führt sie aus und meldet das Ergebnis im Status. |
 | **Updates einspielen** | Freigabe in den Einstellungen | Erst Backup, dann die Erweiterungs-Updates, danach Prüfung der Startseite. |
+| **Bekannte Sicherheitslücken** | nichts | Vergleicht Joomla und die installierten Erweiterungen samt Version mit den gemeldeten Sicherheitslücken und warnt nur bei dem, was wirklich installiert ist. |
+| **Sicherheits-Scan** | Einschalten in den Einstellungen | Meldet veränderte Code-Dateien, Spuren von Hackern, neue Super User und neue fremde Adressen. |
 | **Backups** | optional: Akeeba Backup oder ein anderes Backup-Programm | Mit Akeeba kann Seitenwart Backups selbst starten. Bei anderen Programmen findet es deren Archive in einem Ordner. |
 | **Ablage** | optional: Google Drive oder Nextcloud/WebDAV | Kopiert fertige Backups verschlüsselt in die Ablage, ein Unterordner pro Seite, alte Kopien werden aufgeräumt. |
 
@@ -107,6 +109,8 @@ ChatGPT lässt sich laut Anleitung der Erweiterung auf demselben Weg verbinden, 
 | `backup_erstellen` | Backup erstellen (nur mit Akeeba Backup), danach in die Ablage kopieren |
 | `backups_hochladen` | Fehlgeschlagene Uploads neu versuchen |
 | `updates_einspielen` | Erweiterungs-Updates einspielen. Optional `"nur": ["Name oder Element"]` und `"backup_vorher": true/false` |
+| `luecken_pruefen` | Liste der bekannten Sicherheitslücken neu laden und sofort vergleichen |
+| `luecke_ausblenden` | Gemeldete Lücken ausblenden, z. B. bei falscher Zuordnung: `"nur": ["CVE-2026-12345"]`. Gilt nur für die installierte Version. `"wieder_anzeigen": true` holt alle zurück |
 | `sicherheit_scannen` | Sicherheits-Scan sofort starten (nur wenn im Reiter „Sicherheit“ eingeschaltet) |
 | `stand_uebernehmen` | Offene Meldungen des Sicherheits-Scans als in Ordnung übernehmen. Optional `"nur": "plugins/system/meinplugin"` oder `"nur": "datenbank"` |
 | `freigeben` | Gesperrte Einträge freigeben wie „Globales Freigeben“. Optional `"nur": ["#__content"]`. Seitenwart meldet Sperren im Status, gibt aber nie von selbst frei |
@@ -118,7 +122,7 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 
 ## 1. Installieren
 
-1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.2.4.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
+1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.3.0.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
    Das installiert die Bibliothek, „System - Seitenwart“ und „Aufgabe - Seitenwart“ und schaltet beide Plugins ein. Ein Update von 1.0 auf 1.1 geht einfach durch Drüberinstallieren.
 2. **System → Plugins → „System - Seitenwart“** öffnen und einstellen. Die beiden Beiträge legt Seitenwart beim ersten Seitenaufruf (oder beim Öffnen der Einstellungen) selbst an; ihre IDs stehen oben im Reiter „Allgemein“.
 3. Die geplante Aufgabe **„Seitenwart: Wartung“** (alle 15 Minuten) legt Seitenwart ab 1.2.4 beim ersten Seitenaufruf selbst an. Wer sie ausschaltet oder löscht, bekommt sie nicht erneut, sondern einen Hinweis im Status.
@@ -134,6 +138,11 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 - Reiter **„Anstoß (Cronjob)“** – **Wie wird Seitenwart angestoßen?** *Über Besucher* reicht für Live-Seiten mit Besuchern. Im Wartungsmodus oder bei wenig Besuchern *Eigener Cronjob* oder *Cron-Dienst* wählen: Seitenwart zeigt dann seine Cron-Adresse (mit geheimem Schlüssel, funktioniert auch im Wartungsmodus) und Beispiele. Wer mehrere Seiten betreut, lädt dort das **Verteiler-Skript** herunter: ein Cronjob stößt damit alle Seiten an. Schritt für Schritt: [Abschnitt 3](#3-cronjob-einrichten-eigener-oder-externer).
 
 ### Reiter „Sicherheit“
+- **Auf bekannte Sicherheitslücken prüfen** (ab 1.3.0, Standard Ja): Etwa einmal am Tag lädt Seitenwart eine öffentliche Liste aus diesem Projekt und vergleicht sie auf der Seite mit den installierten Erweiterungen. **Welche Erweiterungen installiert sind, wird nirgendwohin übertragen.**
+  - *Rot:* Die installierte Version ist betroffen. Seitenwart zeigt Stufe, Einzelheiten und ob ein Update die Lücken schließt.
+  - *Gelb:* Der Name passt, der Hersteller ließ sich aber nicht bestätigen. Bitte prüfen; trifft es nicht zu, „ausblenden“.
+  - *Grün:* Keine **gemeldete** Lücke. Lücken, die noch niemand gemeldet hat, kann Seitenwart nicht kennen.
+  - Auch deaktivierte Erweiterungen werden geprüft, weil ihre Dateien weiter auf dem Server liegen.
 - **Sicherheits-Scan:** einschalten und speichern. Der erste Scan legt den sauberen Stand an und zeigt gefundene Warnzeichen. Danach täglich ab der eingestellten Stunde.
 - Gemeldet werden neue, geänderte und gelöschte Code-Dateien, Warnzeichen (z. B. PHP-Dateien in `images/`, verschleierter Code), neue Super User, neue geplante Aufgaben und neue fremde Adressen in Inhalten.
 - Eigene Änderungen: prüfen und mit **Alle Meldungen übernehmen** (oder Auftrag `stand_uebernehmen`) bestätigen. Ordner, an denen man gerade arbeitet, unter **Ordner ausnehmen** eintragen (einer pro Zeile, z. B. `plugins/system/meinplugin`). Dort werden Änderungen nicht gemeldet, Warnzeichen aber weiter geprüft. Installationen über Joomla übernimmt Seitenwart selbst.
@@ -282,6 +291,7 @@ Der Cronjob startet nur Seitenwart. Andere geplante Aufgaben von Joomla laufen d
 
 ## Technik
 
+- Lückenliste: `sicherheit/schwachstellen.json`, gebaut mit `tools/schwachstellen_liste.py` aus den CVE-Meldungen des Joomla-Projekts ([cvelistV5](https://github.com/CVEProject/cvelistV5)). Eine GitHub Action aktualisiert sie zweimal am Tag; dafür ist keine neue Seitenwart-Version nötig. Heißt eine Erweiterung in Joomla anders als in der Meldung, steht die Zuordnung in `sicherheit/zuordnung.json`.
 - Bibliothek `lib_seitenwart` (Namespace `Rfleischer\Seitenwart`), Plugins „System - Seitenwart“ (Einstellungen, Google-Anmeldung, Sofort-Lauf) und „Aufgabe - Seitenwart“ (Aufgaben für den Joomla-Aufgabenplaner).
 - Verschlüsselung mit libsodium (XChaCha20-Poly1305 secretstream, Schlüssel aus dem Passwort über Argon2id), Format `SEITENWART-ENC1`. Verschlüsseln und Hochladen lassen sich unterbrechen und laufen beim nächsten Durchgang weiter.
 - Updates werden mit Joomlas eigenem Installer eingespielt (dieselbe Funktion wie System → Update → Erweiterungen).

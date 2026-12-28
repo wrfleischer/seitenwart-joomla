@@ -17,10 +17,12 @@ use Joomla\CMS\Router\Route;
 use Joomla\CMS\Session\Session;
 use Joomla\Event\SubscriberInterface;
 use Rfleischer\Plugin\System\Seitenwart\Field\SeitenwartscanField;
+use Rfleischer\Plugin\System\Seitenwart\Field\SeitenwartvulnField;
 use Rfleischer\Seitenwart\Channel\ArticleChannel;
 use Rfleischer\Seitenwart\Config;
 use Rfleischer\Seitenwart\Cron;
 use Rfleischer\Seitenwart\Security\Scanner;
+use Rfleischer\Seitenwart\Security\Vulnerabilities;
 use Rfleischer\Seitenwart\Drive\GoogleDrive;
 use Rfleischer\Seitenwart\Storage\WebdavTarget;
 use Rfleischer\Seitenwart\Log;
@@ -231,7 +233,13 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
 
             $user = $app->getIdentity();
 
-            if (!$user || $user->guest || !$user->authorise('core.admin') || !class_exists(Scanner::class) || !Worker::ready() || !Scanner::enabled()) {
+            if (!$user || $user->guest || !$user->authorise('core.admin') || !class_exists(Scanner::class) || !Worker::ready()) {
+                return;
+            }
+
+            $this->vulnerabilityWarning();
+
+            if (!Scanner::enabled()) {
                 return;
             }
 
@@ -248,6 +256,59 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
             );
         } catch (\Throwable) {
         }
+    }
+
+    private function vulnerabilityWarning(): void
+    {
+        if (!class_exists(Vulnerabilities::class) || !Vulnerabilities::enabled()) {
+            return;
+        }
+
+        $names = array_map(
+            fn($f) => $f['name'] . ' ' . $f['installiert'],
+            array_filter(Vulnerabilities::status()['funde'], fn($f) => $f['sicher'])
+        );
+
+        if ($names) {
+            $this->getApplication()->enqueueMessage(
+                Text::sprintf(
+                    'PLG_SYSTEM_SEITENWART_VULN_ALERT',
+                    htmlspecialchars(implode(', ', $names), ENT_QUOTES, 'UTF-8'),
+                    '<a href="' . htmlspecialchars(self::RESULT_PAGE, ENT_QUOTES, 'UTF-8') . '">',
+                    '</a>'
+                ),
+                'error'
+            );
+        }
+    }
+
+    /** Second tile: known vulnerabilities. Red = confirmed, yellow = to be checked or list outdated. */
+    private function vulnerabilityTile(): array
+    {
+        $status = Vulnerabilities::status();
+
+        if (!$status['an']) {
+            [$class, $text] = ['', Text::_('PLG_SYSTEM_SEITENWART_VULN_TILE_OFF')];
+        } elseif ($status['anzahl'] > 0) {
+            [$class, $text] = ['danger', Text::sprintf('PLG_SYSTEM_SEITENWART_VULN_TILE_FOUND', $status['anzahl'])];
+        } elseif ($status['geprueft'] === null) {
+            [$class, $text] = ['warning', Text::_('PLG_SYSTEM_SEITENWART_VULN_TILE_NONE')];
+        } elseif ($status['unsicher'] > 0) {
+            [$class, $text] = ['warning', Text::sprintf('PLG_SYSTEM_SEITENWART_VULN_TILE_UNSURE', $status['unsicher'])];
+        } elseif ($status['liste_veraltet']) {
+            [$class, $text] = ['warning', Text::_('PLG_SYSTEM_SEITENWART_VULN_TILE_OLD')];
+        } else {
+            [$class, $text] = ['success', Text::_('PLG_SYSTEM_SEITENWART_VULN_TILE_CLEAN')];
+        }
+
+        return [
+            'link'  => self::RESULT_PAGE,
+            'image' => 'icon-puzzle-piece',
+            'text'  => $text,
+            'id'    => 'plg_system_seitenwart_vuln',
+            'class' => $class,
+            'group' => 'MOD_QUICKICON_SYSTEM',
+        ];
     }
 
     /** Tile in the dashboard panel "System": green = clean, yellow = overdue or never run, red = open findings. */
@@ -280,6 +341,7 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
             }
 
             $result   = $event->getArgument('result', []);
+            $tiles    = class_exists(Vulnerabilities::class) ? [$this->vulnerabilityTile()] : [];
             $result[] = [[
                 'link'  => self::RESULT_PAGE,
                 'image' => 'icon-shield-alt',
@@ -287,7 +349,7 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
                 'id'    => 'plg_system_seitenwart_scan',
                 'class' => $class,
                 'group' => 'MOD_QUICKICON_SYSTEM',
-            ]];
+            ], ...$tiles];
             $event->setArgument('result', $result);
         } catch (\Throwable) {
             // The dashboard must never break because of a tile.
@@ -324,7 +386,8 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
                     ToolbarHelper::title(Text::_('PLG_SYSTEM_SEITENWART_RESULT_TITLE'), 'shield-alt');
                     $settings = 'index.php?option=com_plugins&amp;task=plugin.edit&amp;extension_id=' . $this->extensionId();
                     $event->setArgument('result', [
-                        SeitenwartscanField::resultHtml(true)
+                        '<h2 class="h4">' . Text::_('PLG_SYSTEM_SEITENWART_VULN_HEADING') . '</h2>' . SeitenwartvulnField::resultHtml(true)
+                        . '<h2 class="h4 mt-4">' . Text::_('PLG_SYSTEM_SEITENWART_SCAN_ENABLED_LABEL') . '</h2>' . SeitenwartscanField::resultHtml(true)
                         . '<p class="mt-3"><a class="btn btn-secondary btn-sm" href="' . $settings . '">' . Text::_('PLG_SYSTEM_SEITENWART_RESULT_SETTINGS') . '</a></p>',
                     ]);
 
@@ -404,6 +467,25 @@ final class Seitenwart extends CMSPlugin implements SubscriberInterface
                     $this->checkToken();
                     $n = Scanner::accept();
                     $app->enqueueMessage(Text::sprintf('PLG_SYSTEM_SEITENWART_SCAN_ACCEPTED', $n), 'success');
+                    break;
+
+                case 'luecken':
+                    $this->checkToken();
+                    Vulnerabilities::request();
+                    Vulnerabilities::tick();
+                    $error = Vulnerabilities::status()['fehler'];
+                    $app->enqueueMessage($error ?: Text::_('PLG_SYSTEM_SEITENWART_VULN_CHECKED'), $error ? 'error' : 'success');
+                    break;
+
+                case 'lueckeaus':
+                    $this->checkToken();
+                    $n = Vulnerabilities::hide([$app->getInput()->getCmd('cve')]);
+                    $app->enqueueMessage(Text::sprintf('PLG_SYSTEM_SEITENWART_VULN_HIDDEN_DONE', $n), $n ? 'success' : 'warning');
+                    break;
+
+                case 'lueckenalle':
+                    $this->checkToken();
+                    Vulnerabilities::showAll();
                     break;
 
                 case 'verteiler':

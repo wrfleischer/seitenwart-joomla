@@ -916,43 +916,22 @@ final class Scanner
     /** Mail about new findings; never throws. */
     private static function mail(array $added, bool $first): void
     {
-        if (!Config::bool('scan_mail', true)) {
-            return;
+        $lines = [];
+
+        foreach (\array_slice($added, 0, 50) as $f) {
+            $lines[] = '- ' . $f['art'] . ': ' . ($f['pfad'] ?? $f['ziel'] ?? '') . (isset($f['grund']) ? ' (' . $f['grund'] . ')' : '');
         }
 
-        try {
-            $app  = Factory::getApplication();
-            $to   = trim((string) Config::get('scan_mail_to', '')) ?: (string) $app->get('mailfrom');
-
-            if ($to === '') {
-                return;
-            }
-
-            $lines = [];
-
-            foreach (\array_slice($added, 0, 50) as $f) {
-                $lines[] = '- ' . $f['art'] . ': ' . ($f['pfad'] ?? $f['ziel'] ?? '') . (isset($f['grund']) ? ' (' . $f['grund'] . ')' : '');
-            }
-
-            if (\count($added) > 50) {
-                $lines[] = '… und ' . (\count($added) - 50) . ' weitere.';
-            }
-
-            $body = 'Seitenwart hat auf ' . Config::siteName() . ' ' . ($first ? 'beim ersten Sicherheits-Scan' : 'beim Sicherheits-Scan') . ' '
-                . \count($added) . ' Auffälligkeit(en) gefunden:' . "\n\n" . implode("\n", $lines) . "\n\n"
-                . 'Bitte prüfen. Wenn alles in Ordnung ist (z. B. eigene Änderungen): in den Seitenwart-Einstellungen → Sicherheit „Alle Meldungen übernehmen“ '
-                . 'oder per Auftrag "stand_uebernehmen".' . "\n";
-
-            $mailer = class_exists('Joomla\\CMS\\Mail\\MailerFactoryInterface')
-                ? Factory::getContainer()->get('Joomla\\CMS\\Mail\\MailerFactoryInterface')->createMailer()
-                : Factory::getMailer();
-
-            $mailer->addRecipient($to);
-            $mailer->setSubject('Seitenwart: ' . \count($added) . ' Auffälligkeit(en) auf ' . Config::siteName());
-            $mailer->setBody($body);
-            $mailer->send();
-        } catch (\Throwable $e) {
-            Log::warning('Mail zum Sicherheits-Scan konnte nicht gesendet werden: ' . $e->getMessage());
+        if (\count($added) > 50) {
+            $lines[] = '… und ' . (\count($added) - 50) . ' weitere.';
         }
+
+        Notifier::send(
+            'Seitenwart: ' . \count($added) . ' Auffälligkeit(en) auf ' . Config::siteName(),
+            'Seitenwart hat auf ' . Config::siteName() . ' ' . ($first ? 'beim ersten Sicherheits-Scan' : 'beim Sicherheits-Scan') . ' '
+            . \count($added) . ' Auffälligkeit(en) gefunden:' . "\n\n" . implode("\n", $lines) . "\n\n"
+            . 'Bitte prüfen. Wenn alles in Ordnung ist (z. B. eigene Änderungen): in den Seitenwart-Einstellungen → Sicherheit „Alle Meldungen übernehmen“ '
+            . 'oder per Auftrag "stand_uebernehmen".' . "\n"
+        );
     }
 }
