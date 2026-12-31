@@ -1,4 +1,4 @@
-{"format": 1, "stand": "2026-12-30T19:23:15Z", "quelle": "CVE-Programm, Meldestelle Joomla! Project", "anzahl": 1064, "eintraege": [
+{"format": 1, "stand": "2026-12-31T05:46:17Z", "quelle": "CVE-Programm, Meldestelle Joomla! Project", "anzahl": 1064, "eintraege": [
 {"id":"CVE-2026-160376","datum":"2026-12-29","titel":"Bypass of the menu access only restriction of lists in Fabrik 1.0.0-4.7.10, 5.0.0-5.6.0","hersteller":"fabrikar.com","produkt":"Fabrik","namen":["fabrik"],"versionen":[["1.0.0","4.7.10",0],["5.0.0","5.6.0",0]],"wert":6.9},
 {"id":"CVE-2026-160374","datum":"2026-12-29","titel":"Stored XSS in Open Graph and Twitter tags in JoomVideos extension 1.0.0-6.1.8","hersteller":"joomboost.com","produkt":"JoomVideos","namen":["joomvideos"],"versionen":[["1.0.0","6.1.8",0]],"wert":5.1},
 {"id":"CVE-2026-160373","datum":"2026-12-29","titel":"Default cron job key in JoomVideos extension 1.0.0-6.1.8","hersteller":"joomboost.com","produkt":"JoomVideos","namen":["joomvideos"],"versionen":[["1.0.0","6.1.8",0]],"wert":6.9},
