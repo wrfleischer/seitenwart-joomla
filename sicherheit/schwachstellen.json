@@ -1,4 +1,4 @@
-{"format": 1, "stand": "2027-01-02T05:47:48Z", "quelle": "CVE-Programm, Meldestelle Joomla! Project", "anzahl": 1077, "eintraege": [
+{"format": 1, "stand": "2027-01-02T18:16:49Z", "quelle": "CVE-Programm, Meldestelle Joomla! Project", "anzahl": 1077, "eintraege": [
 {"id":"CVE-2026-161593","datum":"2027-01-01","titel":"Unauthenticated bypass of the Shield protection in MuRu Guard Security Scanner extension 4.5.0-4.8.0","hersteller":"lyzerslab.com","produkt":"MuRu Guard Security Scanner","namen":["muruguardsecurityscanner"],"versionen":[["4.5.0","4.8.0",0]],"wert":6.9},
 {"id":"CVE-2026-161489","datum":"2026-12-31","titel":"Missing SSL certificate validation when fetching details from remote video sites in JoomVideos extension 1.0.0-6.1.9","hersteller":"joomboost.com","produkt":"JoomVideos","namen":["joomvideos"],"versionen":[["1.0.0","6.1.9",0]],"wert":6.3},
 {"id":"CVE-2026-161488","datum":"2026-12-31","titel":"Improper validation of list filter values in the administrator in JoomVideos extension 1.0.0-6.2.0","hersteller":"joomboost.com","produkt":"JoomVideos","namen":["joomvideos"],"versionen":[["1.0.0","6.2.0",0]],"wert":5.1},
