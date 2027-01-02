@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.0.0 – 2027-01-02
+- **Neuer Name RF Seitenwart**, auch technisch (`rf_seitenwart`), damit es keine Verwechslung mit Erweiterungen anderer Anbieter gibt.
+- Für Joomla ist das eine neue Erweiterung und wird einmal von Hand installiert. Dabei übernimmt sie alles aus Seitenwart 1.x und schaltet die alte Fassung aus: Einstellungen, Ablage, geplante Aufgaben, Aufträge, Cron-Schlüssel und den Stand des Sicherheits-Scans. Klappt das nicht, bleibt die alte eingeschaltet.
+- Unverändert: Cron-Adressen und Verteiler-Skript, die Beiträge „Seitenwart – Status“ und „Seitenwart – Aufträge“, alle Aktionen, verschlüsselte Backups.
+- Selbst-Update per Auftrag jetzt mit `"nur": ["pkg_rf_seitenwart"]`.
+
 ## 1.3.0 – 2026-12-28
 - **Warnung vor bekannten Sicherheitslücken (neu, Reiter „Sicherheit“, standardmäßig an):** Seitenwart vergleicht Joomla und die installierten Erweiterungen (auch deaktivierte) mit den Sicherheitslücken, die das Joomla-Projekt im CVE-Programm veröffentlicht. Gemeldet wird nur, was installiert ist und dessen Version betroffen ist.
   - Die Liste wird in diesem GitHub-Projekt zweimal am Tag erneuert und etwa einmal am Tag geladen. Der Vergleich läuft auf der Seite, die Liste der installierten Erweiterungen wird nicht übertragen.

@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <updates>
 	<update>
-		<name>Seitenwart</name>
-		<description>Seitenwart: Status, Update-Prüfung, Updates und Backups per Auftrag für Joomla.</description>
-		<element>pkg_seitenwart</element>
+		<name>RF Seitenwart</name>
+		<description>RF Seitenwart: Status, Update-Prüfung, Updates und Backups per Auftrag für Joomla.</description>
+		<element>pkg_rf_seitenwart</element>
 		<type>package</type>
 		<client>site</client>
-		<version>1.3.0</version>
-		<infourl title="Seitenwart – Änderungen">https://github.com/wrfleischer/seitenwart-joomla/blob/main/CHANGELOG.md</infourl>
+		<version>2.0.0</version>
+		<infourl title="RF Seitenwart – Änderungen">https://github.com/wrfleischer/rf-seitenwart-joomla/blob/main/CHANGELOG.md</infourl>
 		<downloads>
-			<downloadurl type="full" format="zip">https://raw.githubusercontent.com/wrfleischer/seitenwart-joomla/main/releases/pkg_seitenwart_1.3.0.zip</downloadurl>
+			<downloadurl type="full" format="zip">https://raw.githubusercontent.com/wrfleischer/rf-seitenwart-joomla/main/releases/pkg_rf_seitenwart_2.0.0.zip</downloadurl>
 		</downloads>
-		<sha256>17e3ef2c584de27e1b278a02f889306e547ad135f6e1862d1da23c6be9102ef4</sha256>
+		<sha256>cd08635742282810864988373b378160f9af4bb238c4e9b5215a37e3c879e13c</sha256>
 		<tags>
 			<tag>stable</tag>
 		</tags>
 		<maintainer>Ralf Fleischer</maintainer>
-		<maintainerurl>https://github.com/wrfleischer/seitenwart-joomla</maintainerurl>
+		<maintainerurl>https://github.com/wrfleischer/rf-seitenwart-joomla</maintainerurl>
 		<targetplatform name="joomla" version="(5\.([2-9]|[1-9][0-9])|6)\..*"/>
 		<php_minimum>8.2</php_minimum>
 	</update>

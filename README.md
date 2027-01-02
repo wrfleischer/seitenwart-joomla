@@ -1,8 +1,8 @@
-# Seitenwart
+# RF Seitenwart
 
 Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten steuern lässt (z. B. Claude, ChatGPT, Gemini oder andere), ebenso von eigenen Skripten.
 
-Version 1.3.0 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
+Version 2.0.0 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 
 > **Stand:** Im Einsatz auf sechs Joomla-6.2-Seiten (PHP 8.5, MySQL 8.4): Status, Update-Prüfung, Akeeba-Backups und Updates per Auftrag laufen. Die Ablagen (Google Drive, Nextcloud) sind bisher nur lokal getestet. Bitte zuerst auf einer Testseite ausprobieren. Rückmeldungen sind sehr willkommen.
 
@@ -122,11 +122,26 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 
 ## 1. Installieren
 
-1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_seitenwart_1.3.0.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
-   Das installiert die Bibliothek, „System - Seitenwart“ und „Aufgabe - Seitenwart“ und schaltet beide Plugins ein. Ein Update von 1.0 auf 1.1 geht einfach durch Drüberinstallieren.
-2. **System → Plugins → „System - Seitenwart“** öffnen und einstellen. Die beiden Beiträge legt Seitenwart beim ersten Seitenaufruf (oder beim Öffnen der Einstellungen) selbst an; ihre IDs stehen oben im Reiter „Allgemein“.
+1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_rf_seitenwart_2.0.0.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/rf-seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
+   Das installiert die Bibliothek, „System - RF Seitenwart“ und „Aufgabe - RF Seitenwart“ und schaltet beide Plugins ein. Ein Update von 1.0 auf 1.1 geht einfach durch Drüberinstallieren.
+2. **System → Plugins → „System - RF Seitenwart“** öffnen und einstellen. Die beiden Beiträge legt Seitenwart beim ersten Seitenaufruf (oder beim Öffnen der Einstellungen) selbst an; ihre IDs stehen oben im Reiter „Allgemein“.
 3. Die geplante Aufgabe **„Seitenwart: Wartung“** (alle 15 Minuten) legt Seitenwart ab 1.2.4 beim ersten Seitenaufruf selbst an. Wer sie ausschaltet oder löscht, bekommt sie nicht erneut, sondern einen Hinweis im Status.
    Ohne Cron-Job: Unter **Geplante Aufgaben → Optionen** den **Lazy Scheduler** eingeschaltet lassen, dann stoßen die Besucher die Aufgaben im Hintergrund an. Auf Seiten im Wartungsmodus kommen keine Besucher; dort läuft Seitenwart über den Aufruf des Auftrags-Beitrags.
+
+
+### Umstieg von Seitenwart 1.x
+
+Seit 2.0.0 heißt die Erweiterung **RF Seitenwart**, auch technisch. Für Joomla ist das eine neue Erweiterung, deshalb wird sie einmal von Hand installiert:
+
+1. Ein Backup machen.
+2. `pkg_rf_seitenwart_2.0.0.zip` installieren. Die alte Fassung vorher **nicht** löschen, sonst gehen Einstellungen und Verlauf verloren.
+3. Joomla meldet, dass alles übernommen wurde. Die alte Fassung ist dann ausgeschaltet. Arbeitet Seitenwart gerade, kommt stattdessen ein Hinweis: fünf Minuten warten und dasselbe Paket noch einmal installieren.
+4. In den Einstellungen **„Jetzt ausführen“** klicken und den Status ansehen.
+5. Unter **System → Erweiterungen verwalten** das alte Paket **„Seitenwart“** deinstallieren.
+
+Übernommen werden Einstellungen, Zugang zur Ablage, geplante Aufgaben, erledigte Aufträge, der Stand des Sicherheits-Scans und der Cron-Schlüssel. **Cron-Adressen und ein vorhandenes Verteiler-Skript funktionieren unverändert weiter.** Auch die beiden Beiträge, die Aufgabe „Seitenwart: Wartung“ und das Format verschlüsselter Backups bleiben gleich.
+
+Nur bei Google Drive ändert sich die Weiterleitungs-URI. Die bestehende Verbindung läuft weiter; vor einer neuen Anmeldung muss die Adresse aus den Einstellungen in der Google Cloud Console eingetragen werden.
 
 ## 2. Einstellungen
 
@@ -185,7 +200,7 @@ Website-Backups/
 3. **Google Auth Platform** öffnen: App-Name „Seitenwart“, deine E-Mail, Zielgruppe **Extern**. Unter **Branding** die Startseite deiner Website, den Link zur Datenschutzerklärung und deine Domain eintragen. Dann unter **Zielgruppe** auf **App veröffentlichen**.
    Im Status „Test“ läuft die Verbindung nach 7 Tagen ab. Seitenwart braucht nur das Recht `drive.file` (nur selbst angelegte Dateien), das Google als unkritisch einstuft. Ist „App veröffentlichen“ ausgegraut, geht es vorerst auch im Status „Test“ mit dir als Testnutzer; dann alle 7 Tage neu verbinden.
 4. **Clients → Client erstellen:** Typ **Webanwendung**. Unter **Autorisierte Weiterleitungs-URIs** pro Seite die Adresse eintragen, die in den Seitenwart-Einstellungen angezeigt wird:
-   `https://www.deine-seite.de/administrator/index.php?option=com_ajax&group=system&plugin=seitenwart&format=raw&action=callback`
+   `https://www.deine-seite.de/administrator/index.php?option=com_ajax&group=system&plugin=rf_seitenwart&format=raw&action=callback`
 5. **Client-ID** und **Clientschlüssel** in Seitenwart eintragen, speichern, **Mit Google Drive verbinden**.
 
 ---
@@ -196,7 +211,7 @@ Website-Backups/
 
 ### Schritt 1: Cron-Adresse holen (immer)
 
-1. **System → Plugins → „System - Seitenwart“ → Reiter „Anstoß (Cronjob)“** öffnen.
+1. **System → Plugins → „System - RF Seitenwart“ → Reiter „Anstoß (Cronjob)“** öffnen.
 2. Bei **„Wie wird Seitenwart angestoßen?“** *Eigener Cronjob beim Hoster* oder *Externer Cron-Dienst* wählen und **speichern**.
 3. Die angezeigte **Cron-Adresse** kopieren. Sie sieht so aus:
    ```
@@ -281,18 +296,18 @@ Der Cronjob startet nur Seitenwart. Andere geplante Aufgaben von Joomla laufen d
 
 ## 5. Hinweise und Grenzen
 
-- **Updates von Seitenwart:** Ab 1.1.4 fragt Joomla bei GitHub nach neuen Seitenwart-Versionen (`updates.xml`). Sie erscheinen unter **System → Updates** und lassen sich per Auftrag `updates_einspielen` einspielen (z. B. `"nur": ["pkg_seitenwart"]`). Das eigene Update kommt immer zuletzt; der Auftrag wird im Durchgang danach abgeschlossen.
+- **Updates von Seitenwart:** Ab 1.1.4 fragt Joomla bei GitHub nach neuen Seitenwart-Versionen (`updates.xml`). Sie erscheinen unter **System → Updates** und lassen sich per Auftrag `updates_einspielen` einspielen (z. B. `"nur": ["pkg_rf_seitenwart"]`). Das eigene Update kommt immer zuletzt; der Auftrag wird im Durchgang danach abgeschlossen.
 - **Umzug auf einen anderen Server:** Seitenwart merkt ab 1.1.3, wenn sich Ordner oder Datenbank der Seite geändert haben, und verwirft einen halbfertigen Auftrag vom alten Standort. Der erste Durchgang nach dem Umzug räumt nur auf, neue Aufträge starten ab dem zweiten. Ab 1.1.4 stellt Seitenwart außerdem einen Akeeba-Backup-Ordner, den es auf dem neuen Server nicht gibt, auf den Standard-Ordner zurück.
 - **Akeeba-Backup automatisch erstellen** nutzt intern das Backup-Modell von Akeeba Backup 10 (getestet mit Core 10.4 und 10.5). Klappt es mit einer anderen Version nicht, steht im Status eine klare Meldung, und Updates mit „Backup vorher“ werden abgelehnt.
 - **Platz auf dem Webspace:** Beim Verschlüsseln entsteht kurz eine Kopie des Backups im `tmp`-Ordner; sie wird nach dem Hochladen gelöscht.
 - **Datenschutz:** Backups enthalten personenbezogene Daten. Mit Verschlüsselung sieht der Speicheranbieter nur unlesbare Dateien. Ob das ohne Auftragsverarbeitungsvertrag reicht, muss jeder selbst prüfen; eine eigene Nextcloud vermeidet die Frage.
-- **Protokoll:** `administrator/logs/seitenwart.php`.
+- **Protokoll:** `administrator/logs/rf_seitenwart.php`.
 - **Ein verseuchtes Backup bleibt verseucht.** Die Kopie in der Ablage schützt vor Datenverlust, nicht vor einer Hintertür, die schon im Backup steckt.
 
 ## Technik
 
 - Lückenliste: `sicherheit/schwachstellen.json`, gebaut mit `tools/schwachstellen_liste.py` aus den CVE-Meldungen des Joomla-Projekts ([cvelistV5](https://github.com/CVEProject/cvelistV5)). Eine GitHub Action aktualisiert sie zweimal am Tag; dafür ist keine neue Seitenwart-Version nötig. Heißt eine Erweiterung in Joomla anders als in der Meldung, steht die Zuordnung in `sicherheit/zuordnung.json`.
-- Bibliothek `lib_seitenwart` (Namespace `Rfleischer\Seitenwart`), Plugins „System - Seitenwart“ (Einstellungen, Google-Anmeldung, Sofort-Lauf) und „Aufgabe - Seitenwart“ (Aufgaben für den Joomla-Aufgabenplaner).
+- Bibliothek `lib_rf_seitenwart` (Namespace `Rfleischer\RfSeitenwart`), Plugins „System - RF Seitenwart“ (Einstellungen, Google-Anmeldung, Sofort-Lauf) und „Aufgabe - RF Seitenwart“ (Aufgaben für den Joomla-Aufgabenplaner).
 - Verschlüsselung mit libsodium (XChaCha20-Poly1305 secretstream, Schlüssel aus dem Passwort über Argon2id), Format `SEITENWART-ENC1`. Verschlüsseln und Hochladen lassen sich unterbrechen und laufen beim nächsten Durchgang weiter.
 - Updates werden mit Joomlas eigenem Installer eingespielt (dieselbe Funktion wie System → Update → Erweiterungen).
 - Ablagen sind austauschbar (`Storage\Target`); Google Drive über die Drive-API v3 mit Resumable Upload, Nextcloud über Chunked Upload v2, sonst WebDAV-PUT.
@@ -302,7 +317,7 @@ Der Cronjob startet nur Seitenwart. Andere geplante Aufgaben von Joomla laufen d
 ```
 ./build.sh
 ```
-erzeugt `dist/pkg_seitenwart_<version>.zip`.
+erzeugt `dist/pkg_rf_seitenwart_<version>.zip`.
 
 ## Änderungen
 

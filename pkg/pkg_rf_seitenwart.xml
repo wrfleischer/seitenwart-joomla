@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="package" method="upgrade">
+	<name>RF Seitenwart</name>
+	<packagename>rf_seitenwart</packagename>
+	<author>Ralf Fleischer</author>
+	<creationDate>2027-01</creationDate>
+	<copyright>(C) 2026-2027 Ralf Fleischer</copyright>
+	<license>GNU General Public License version 2 or later</license>
+	<version>2.0.0</version>
+	<description>RF Seitenwart: Status, Update-Prüfung und Updates per Auftrag für Joomla; Backups mit Akeeba oder anderem Programm, optional verschlüsselt nach Google Drive oder Nextcloud/WebDAV. Einstellungen: System → Plugins → System - RF Seitenwart.</description>
+	<scriptfile>script.php</scriptfile>
+	<blockChildUninstall>true</blockChildUninstall>
+	<files folder="packages">
+		<file type="library" id="rf_seitenwart">lib_rf_seitenwart.zip</file>
+		<file type="plugin" id="rf_seitenwart" group="system">plg_system_rf_seitenwart.zip</file>
+		<file type="plugin" id="rf_seitenwart" group="task">plg_task_rf_seitenwart.zip</file>
+	</files>
+	<updateservers>
+		<server type="extension" priority="1" name="RF Seitenwart (GitHub)">https://raw.githubusercontent.com/wrfleischer/rf-seitenwart-joomla/main/updates.xml</server>
+	</updateservers>
+</extension>
