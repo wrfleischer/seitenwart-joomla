@@ -6,7 +6,7 @@
 	<creationDate>2027-01</creationDate>
 	<copyright>(C) 2026-2027 Ralf Fleischer</copyright>
 	<license>GNU General Public License version 2 or later</license>
-	<version>2.0.0</version>
+	<version>2.0.1</version>
 	<description>RF Seitenwart: Status, Update-Prüfung und Updates per Auftrag für Joomla; Backups mit Akeeba oder anderem Programm, optional verschlüsselt nach Google Drive oder Nextcloud/WebDAV. Einstellungen: System → Plugins → System - RF Seitenwart.</description>
 	<scriptfile>script.php</scriptfile>
 	<blockChildUninstall>true</blockChildUninstall>

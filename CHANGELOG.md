@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.0.1 – 2027-01-02
+- **Mehrere Updates in einem Auftrag:** Joomla ordnete dem zuletzt aktualisierten Paket auch die Erweiterungen der Updates davor zu (`package_id`). Beim Deinstallieren dieses Pakets hätten sie mit verschwinden können. Seitenwart beginnt jetzt jedes Update mit einem frischen Joomla-Installer. Bereits falsche Zuordnungen werden nicht verändert. Für Updates von Hand im Backend gilt die Korrektur nicht: dort einzeln anhaken.
+- **Übernahme aus 1.x nach einem zurückgespielten Backup:** Lief 2.0.0 schon einmal auf der Seite, blieben deren Tabellen nach dem Zurückspielen eines Backups mit 1.x stehen. Die Installation hielt die Übernahme dann für erledigt, und beide Fassungen waren eingeschaltet. Jetzt wird wieder alles aus 1.x übernommen und die alte Fassung ausgeschaltet.
+
 ## 2.0.0 – 2027-01-02
 - **Neuer Name RF Seitenwart**, auch technisch (`rf_seitenwart`), damit es keine Verwechslung mit Erweiterungen anderer Anbieter gibt.
 - Für Joomla ist das eine neue Erweiterung und wird einmal von Hand installiert. Dabei übernimmt sie alles aus Seitenwart 1.x und schaltet die alte Fassung aus: Einstellungen, Ablage, geplante Aufgaben, Aufträge, Cron-Schlüssel und den Stand des Sicherheits-Scans. Klappt das nicht, bleibt die alte eingeschaltet.

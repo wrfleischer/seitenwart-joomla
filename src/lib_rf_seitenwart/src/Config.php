@@ -18,7 +18,7 @@ use Joomla\Registry\Registry;
  */
 final class Config
 {
-    public const VERSION = '2.0.0';
+    public const VERSION = '2.0.1';
 
     private static ?Registry $params = null;
 

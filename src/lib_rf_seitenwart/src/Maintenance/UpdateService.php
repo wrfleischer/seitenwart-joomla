@@ -11,6 +11,7 @@ namespace Rfleischer\RfSeitenwart\Maintenance;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Http\HttpFactory;
+use Joomla\CMS\Installer\Installer;
 use Joomla\CMS\Uri\Uri;
 use Joomla\CMS\Updater\Updater;
 use Joomla\CMS\Version;
@@ -209,6 +210,7 @@ final class UpdateService
         $before = $app->getMessageQueue(true);
 
         try {
+            self::freshInstaller();
             $model = $app->bootComponent('com_installer')->getMVCFactory()
                 ->createModel('Update', 'Administrator', ['ignore_request' => true]);
             $model->update([$updateId], self::minimumStability());
@@ -258,6 +260,20 @@ final class UpdateService
         );
 
         return $entry;
+    }
+
+    /**
+     * Makes Joomla start the next update with a new installer object.
+     *
+     * Joomla keeps one installer per PHP process, and its package adapter never empties the list of extensions it
+     * installed. With several updates in one run a package would therefore also claim (package_id) everything that
+     * was updated before it, and uninstalling that package could remove those extensions as well.
+     */
+    private static function freshInstaller(): void
+    {
+        \Closure::bind(static function (): void {
+            Installer::$instances = [];
+        }, null, Installer::class)();
     }
 
     /**

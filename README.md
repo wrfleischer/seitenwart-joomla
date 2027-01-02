@@ -2,7 +2,7 @@
 
 Joomla-Paket für Wartung und Backups, das sich auch von KI-Assistenten steuern lässt (z. B. Claude, ChatGPT, Gemini oder andere), ebenso von eigenen Skripten.
 
-Version 2.0.0 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
+Version 2.0.1 · für Joomla 5.2 und 6 · PHP 8.2+ · Lizenz GPL-2.0-or-later
 
 > **Stand:** Im Einsatz auf sechs Joomla-6.2-Seiten (PHP 8.5, MySQL 8.4): Status, Update-Prüfung, Akeeba-Backups und Updates per Auftrag laufen. Die Ablagen (Google Drive, Nextcloud) sind bisher nur lokal getestet. Bitte zuerst auf einer Testseite ausprobieren. Rückmeldungen sind sehr willkommen.
 
@@ -122,7 +122,7 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 
 ## 1. Installieren
 
-1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_rf_seitenwart_2.0.0.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/rf-seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
+1. Joomla-Backend → **System → Installieren → Erweiterungen** → `pkg_rf_seitenwart_2.0.1.zip` hochladen (aus dem Ordner [`releases`](https://github.com/wrfleischer/rf-seitenwart-joomla/tree/main/releases) oder selbst gebaut mit `./build.sh`).
    Das installiert die Bibliothek, „System - RF Seitenwart“ und „Aufgabe - RF Seitenwart“ und schaltet beide Plugins ein. Ein Update von 1.0 auf 1.1 geht einfach durch Drüberinstallieren.
 2. **System → Plugins → „System - RF Seitenwart“** öffnen und einstellen. Die beiden Beiträge legt Seitenwart beim ersten Seitenaufruf (oder beim Öffnen der Einstellungen) selbst an; ihre IDs stehen oben im Reiter „Allgemein“.
 3. Die geplante Aufgabe **„Seitenwart: Wartung“** (alle 15 Minuten) legt Seitenwart ab 1.2.4 beim ersten Seitenaufruf selbst an. Wer sie ausschaltet oder löscht, bekommt sie nicht erneut, sondern einen Hinweis im Status.
@@ -134,7 +134,7 @@ Jeder Auftrag braucht eine eigene `id`. Seitenwart merkt sich erledigte IDs und 
 Seit 2.0.0 heißt die Erweiterung **RF Seitenwart**, auch technisch. Für Joomla ist das eine neue Erweiterung, deshalb wird sie einmal von Hand installiert:
 
 1. Ein Backup machen.
-2. `pkg_rf_seitenwart_2.0.0.zip` installieren. Die alte Fassung vorher **nicht** löschen, sonst gehen Einstellungen und Verlauf verloren.
+2. `pkg_rf_seitenwart_2.0.1.zip` installieren. Die alte Fassung vorher **nicht** löschen, sonst gehen Einstellungen und Verlauf verloren.
 3. Joomla meldet, dass alles übernommen wurde. Die alte Fassung ist dann ausgeschaltet. Arbeitet Seitenwart gerade, kommt stattdessen ein Hinweis: fünf Minuten warten und dasselbe Paket noch einmal installieren.
 4. In den Einstellungen **„Jetzt ausführen“** klicken und den Status ansehen.
 5. Unter **System → Erweiterungen verwalten** das alte Paket **„Seitenwart“** deinstallieren.

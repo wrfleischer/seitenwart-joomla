@@ -6,12 +6,12 @@
 		<element>pkg_rf_seitenwart</element>
 		<type>package</type>
 		<client>site</client>
-		<version>2.0.0</version>
+		<version>2.0.1</version>
 		<infourl title="RF Seitenwart – Änderungen">https://github.com/wrfleischer/rf-seitenwart-joomla/blob/main/CHANGELOG.md</infourl>
 		<downloads>
-			<downloadurl type="full" format="zip">https://raw.githubusercontent.com/wrfleischer/rf-seitenwart-joomla/main/releases/pkg_rf_seitenwart_2.0.0.zip</downloadurl>
+			<downloadurl type="full" format="zip">https://raw.githubusercontent.com/wrfleischer/rf-seitenwart-joomla/main/releases/pkg_rf_seitenwart_2.0.1.zip</downloadurl>
 		</downloads>
-		<sha256>cd08635742282810864988373b378160f9af4bb238c4e9b5215a37e3c879e13c</sha256>
+		<sha256>920e19d43f808e3be38af31df4fd990f78b4f313877aa6df8b11cff59618f90d</sha256>
 		<tags>
 			<tag>stable</tag>
 		</tags>

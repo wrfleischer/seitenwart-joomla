@@ -64,7 +64,7 @@ return new class () implements InstallerScriptInterface {
         $db = Factory::getContainer()->get(DatabaseInterface::class);
 
         // Seitenwart 1.x is a different extension for Joomla. Also tried on updates, in case it failed the first time.
-        if ($this->needsTakeover($db)) {
+        if ($this->needsTakeover($db, $type)) {
             try {
                 $this->takeOver($db, (string) $adapter->getManifest()->version);
                 Factory::getApplication()->enqueueMessage(
@@ -119,14 +119,23 @@ return new class () implements InstallerScriptInterface {
     }
 
     /** The old version is installed (also when it is switched off) and the new one has not worked yet. */
-    private function needsTakeover(DatabaseInterface $db): bool
+    private function needsTakeover(DatabaseInterface $db, string $type): bool
     {
         $find = fn (string $element) => $db->setQuery(
             $db->createQuery()->select($db->quoteName('enabled'))->from($db->quoteName('#__extensions'))->where($this->plugin($db, $element, 'system'))
         )->loadResult();
 
-        return $find('seitenwart') !== null && (int) $find('rf_seitenwart') === 0
-            && (int) $db->setQuery($db->createQuery()->select('COUNT(*)')->from($db->quoteName('#__rf_seitenwart_state')))->loadResult() === 0;
+        if ($find('seitenwart') === null || (int) $find('rf_seitenwart') !== 0) {
+            return false;
+        }
+
+        // New to Joomla but with data in its tables: they were left behind when a backup with Seitenwart 1.x was restored.
+        // The old version is the one in use then, takeOver() replaces the left-over data.
+        if ($type !== 'update') {
+            return true;
+        }
+
+        return (int) $db->setQuery($db->createQuery()->select('COUNT(*)')->from($db->quoteName('#__rf_seitenwart_state')))->loadResult() === 0;
     }
 
     /** All or nothing: copies everything and only then switches from the old to the new version. */
